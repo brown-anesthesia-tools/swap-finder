@@ -1,0 +1,1079 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swap finder</title>
+<meta name="theme-color" content="#2F6B2F">
+<!-- The browser itself blocks this page from sending anything anywhere (no connect, no forms, no outside code). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="description" content="Find QGenda shift swaps for Brown anesthesia residents. Runs on your phone; nothing is uploaded.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--bg:#FAFCF7;--panel:#FFFFFF;--soft:#EEF4E8;--line:#D4DFCB;--text:#1A2716;--muted:#4D5E47;
+    --accent:#2F6B2F;--accentText:#FFFFFF;
+    --reg:#E9F0E2;--regT:#33452D;--call:#F8D6CC;--callT:#7A2410;--post:#E3E1F6;--postT:#3C3489;--wkd:#F9E6B3;--wkdT:#6B4A06;
+    --good:#CFEBD5;--goodT:#1F5130;--warn:#F9E6B3;--warnT:#6B4A06;--bad:#F8D6CC;--badT:#7A2410}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:520px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:19px}
+  .logo{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px}
+  h2{font-size:18px;margin:0 0 8px;font-weight:600}
+  .muted{color:var(--muted)} .small{font-size:14px} .tiny{font-size:13px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .soft{background:var(--soft);border-radius:12px;padding:12px}
+  ol.steps{padding-left:22px;margin:6px 0} ol.steps li{margin:6px 0}
+  button,.btn{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:11px 14px}
+  .primary{background:var(--accent);color:var(--accentText);border-color:var(--accent);font-weight:600;width:100%;padding:13px}
+  .wide{width:100%}
+  .link{background:none;border:none;color:var(--accent);padding:4px 0;text-decoration:underline}
+  label.f{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+  select,input[type=date],input[type=text]{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text)}
+  .goals{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .goal{text-align:left;padding:11px}
+  .goal b{display:block;font-weight:600}
+  .goal span{font-size:13px;color:var(--muted)}
+  .goal.on{border:2px solid var(--accent);background:var(--soft)}
+  .err{color:var(--badT);font-size:14px;margin-top:8px}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;border-left:none;border-right:none;border-top:none;border-radius:0;text-align:left}
+  .row:last-child{border-bottom:none}
+  .row .hint{display:block;font-size:13px;color:var(--muted)}
+  .pill{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .g-easy{background:var(--good);color:var(--goodT)} .g-fair{background:var(--warn);color:var(--warnT)} .g-big{background:var(--bad);color:var(--badT)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:13px;border-radius:8px;padding:4px 9px;background:var(--warn);color:var(--warnT)}
+  .chip.bad{background:var(--bad);color:var(--badT)}
+  .stripwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.strip{border-collapse:separate;border-spacing:3px;font-size:12px;min-width:100%}
+  table.strip th{font-weight:500;color:var(--muted);text-align:center;line-height:1.2}
+  table.strip th b{display:block;color:var(--text);font-weight:600}
+  table.strip td{border-radius:6px;padding:6px 3px;text-align:center;min-width:52px;line-height:1.2}
+  table.strip td.nm{text-align:left;font-weight:600;min-width:58px;background:none}
+  .c-reg{background:var(--reg);color:var(--regT)} .c-off{background:#fff;color:#8C9886;border:1px dashed var(--line)}
+  .c-call{background:var(--call);color:var(--callT)} .c-post{background:var(--post);color:var(--postT)}
+  .c-wkd{background:var(--wkd);color:var(--wkdT)} .c-away{background:#F1F1EE;color:#77776F}
+  td.move{outline:2.5px solid var(--accent);outline-offset:-1px}
+  .arrow{text-align:center;font-size:13px;font-weight:600;margin:6px 0}
+  .sec{font-size:14px;font-weight:600;margin:16px 0 6px}
+  textarea{font:inherit;width:100%;min-height:96px;padding:10px;border-radius:12px;border:1px solid var(--line)}
+  .nav{display:flex;justify-content:space-between;margin-top:14px}
+  .hidden{display:none!important}
+  footer{margin-top:24px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:14px}
+  .ok{color:var(--goodT)} .fail{color:var(--badT);font-weight:600}
+  .poc-item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><div class="logo" aria-hidden="true">⇄</div>Swap finder</div>
+    <span id="rangeLabel" class="muted tiny"></span>
+  </header>
+
+  <!-- Load screen -->
+  <section id="vLoad">
+    <div class="card">
+      <h2>Get your schedule from QGenda</h2>
+      <ol class="steps">
+        <li>Open <b>app.qgenda.com</b> in your browser and log in (the website, not the QGenda app).</li>
+        <li>Tap the <b>Schedule</b> tab, then <b>Reports</b> (top right).</li>
+        <li>Report type: <b>Grid By Staff</b>. Format: <b>Excel</b>.</li>
+        <li>Start date: today. End date: as far as the schedule is published.</li>
+        <li>Turn off <b>Show Notes</b> and <b>Show Phone Numbers</b>, then tap <b>Run Report</b>.</li>
+        <li>Come back here and load the file that downloaded.</li>
+      </ol>
+    </div>
+    <button class="btn primary" id="pickFile" type="button" style="display:block;width:100%;text-align:center">Load schedule file</button>
+    <input id="file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden">
+    <div id="loadErr" class="err"></div>
+    <p class="small muted">Your schedule stays on this phone. Nothing is uploaded or saved anywhere else.</p>
+    <button class="link" id="trySample">Try it with a made-up sample schedule</button>
+  </section>
+
+  <!-- Choose screen -->
+  <section id="vChoose" class="hidden">
+    <div id="warnBox"></div>
+    <label class="f" for="me">You are</label>
+    <select id="me"></select>
+    <label class="f" for="day">Day</label>
+    <input id="day" type="date">
+    <div id="dayInfo" class="tiny muted" style="margin-top:4px"></div>
+    <label class="f">Make it…</label>
+    <div class="goals" id="goals">
+      <button class="goal" data-goal="regular"><b id="gRegular">A regular day</b><span>get rid of what's on it</span></button>
+      <button class="goal" data-goal="postcall"><b>A post call day</b><span>take a call the night before</span></button>
+      <button class="goal" data-goal="postlate"><b>A post late day</b><span>take a late the day before</span></button>
+      <button class="goal" data-goal="givepoc"><b>Give away a POC</b><span>to someone on a regular weekday</span></button>
+    </div>
+    <div id="chooseErr" class="err"></div>
+    <button class="primary" id="find" style="margin-top:14px">Find swaps</button>
+    <p class="tiny muted">Swaps waiting for approval in QGenda aren't in the export.</p>
+  </section>
+
+  <!-- Results list -->
+  <section id="vList" class="hidden">
+    <div class="nav" style="margin:0 0 8px"><button class="link" id="backChoose">‹ Change</button><span id="listTitle" class="tiny muted"></span></div>
+    <div id="listMsg" class="small muted"></div>
+    <div class="card" id="list" style="padding:2px 12px"></div>
+    <p class="tiny muted"><b>Easy</b>: even or better for them. <b>Fair</b>: a little worse for them. <b>Big ask</b>: a real favor.</p>
+  </section>
+
+  <!-- Detail -->
+  <section id="vDetail" class="hidden">
+    <div class="nav" style="margin:0 0 8px"><button class="link" id="backList">‹ All</button><span id="detPos" class="tiny muted"></span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="detName" style="margin:0;font-size:22px"></h2><span id="detPill" class="pill"></span></div>
+    <div id="detSub" class="small muted"></div>
+    <div class="sec">What moves (outlined)</div>
+    <div class="stripwrap"><table class="strip" id="stripBefore"></table></div>
+    <div class="arrow">after the swap ↓</div>
+    <div class="stripwrap"><table class="strip" id="stripAfter"></table></div>
+    <div id="detHeads"></div>
+    <div class="sec">In words</div>
+    <div id="detWords" class="small"></div>
+    <div id="detPay"></div>
+    <div class="sec">Swap text</div>
+    <label class="f" for="firstName" style="margin-top:0">Their first name</label>
+    <input id="firstName" type="text" placeholder="Sam" autocomplete="off">
+    <textarea id="swapText" style="margin-top:8px"></textarea>
+    <button class="primary" id="copyText" style="margin-top:8px">Copy text</button>
+    <p class="tiny muted">This app only reads the schedule. Once they agree, make the request in QGenda yourself.</p>
+    <div class="nav"><button class="link" id="prev"></button><button class="link" id="next"></button></div>
+  </section>
+
+  <!-- POC list -->
+  <section id="vPoc" class="hidden">
+    <div class="nav" style="margin:0 0 8px"><button class="link" id="backFromPoc">‹ Back</button><span></span></div>
+    <h2>POC list</h2>
+    <p class="small muted">Add people you know can take POC shifts. Anyone with a POC on the loaded schedule already counts. This list is saved on this phone only.</p>
+    <select id="pocAdd"></select>
+    <button class="wide" id="pocAddBtn" style="margin-top:8px">Add to POC list</button>
+    <div id="pocItems" style="margin-top:12px"></div>
+  </section>
+
+  <!-- Classes -->
+  <section id="vClasses" class="hidden">
+    <div class="nav" style="margin:0 0 8px"><button class="link" id="backFromClasses">‹ Back</button><span></span></div>
+    <h2>Classes</h2>
+    <p class="small muted">Worked out from the order of names in the export. Fix anyone who's wrong; fixes are saved on this phone only.</p>
+    <div id="classItems"></div>
+  </section>
+
+  <!-- Self-test -->
+  <section id="vTest" class="hidden">
+    <div class="nav" style="margin:0 0 8px"><button class="link" id="backFromTest">‹ Back</button><span></span></div>
+    <h2>Self-test</h2>
+    <p class="small muted">Checks the swap rules against a made-up schedule. Run it after any edit to the rules.</p>
+    <div id="testOut" class="small"></div>
+  </section>
+
+  <footer id="foot">
+    <button class="link" id="goPoc">POC list</button>
+    <button class="link" id="goClasses">Classes</button>
+    <button class="link" id="newFile">Load a new file</button>
+    <button class="link" id="goTest">Self-test</button>
+    <a class="link" href="rules.html">How it decides</a>
+    <button class="link" id="forget">Forget everything on this phone</button>
+  </footer>
+</main>
+
+<script>
+/* =====================================================================
+   SETTINGS: the only part most people will ever need to edit.
+   Shift names must match QGenda exactly. Pain scores: higher = worse.
+   After editing, open the app and tap "Self-test".
+   ===================================================================== */
+const CONFIG = {
+  regular: ['Resident - Working'],
+  wiRotation: ['W&I - Working.'],
+  off: ['Vacation', 'Sick', 'Off Service', 'Res - LOA', 'Resident - Off', 'Float', 'Academic'],
+  noCall: ['Res - No Call'], // protected weekend off: a post day may land on it (with a warning), no working shifts
+  offPatterns: [/^Wait List \d+$/],
+  calls: { 'RIH Call': ['Post RIH Call'], 'W&I Call': ['Post W&I Call'] },
+  nights: {
+    'RIH Night': ['Post RIH Night'],
+    'W&I Night': ['Post W&I Call', 'Post W&I Night'],
+    'W&I Night Float': ['Post W&I Night Float'],
+    'W&I Admin Night Float.': ['Post W&I Night Float'],
+  },
+  latePattern: /^(RIH|Miriam) Late ([1-4])$/,
+  postLatePattern: /^(Post (RIH|Miriam) Late [1-4]|Post Late)$/,
+  weekendDay: ['WE Daytime', 'W&I Daytime'],
+  poc: ['RIH POC', 'Paid On Call'],
+  admin: ['Administrator RIH', 'W&I Admin Night Float.'], // CA-3 only
+  wiShifts: ['W&I Call', 'W&I Night', 'W&I Night Float'],  // "only if they've done W&I"
+  rihCallShifts: ['RIH Call', 'RIH Night'],
+  pain: {
+    late: { 1: 4, 2: 3.5, 3: 3.25, 4: 3 },   // weekday lates; floor of 3 so no call is worth more than ~2 lates
+    fridayLateFactor: 1.2,                     // Friday late is worse than Mon-Thu: no post late day after it
+    weekendLate: { sat: { 1: 5, 2: 3 }, sun: { 1: 3.5, 2: 2 }, other: 4 }, // Miriam weekend lates (no post late)
+    // Calls are weekday-only (weekends use day + night shifts). Friday call puts the post call on Saturday,
+    // so it counts about like a Saturday night. sat/sun are only a fallback if a call ever appears on a weekend.
+    call: { 'RIH Call': { weekday: 6, fri: 7, sat: 12, sun: 9 }, 'W&I Call': { weekday: 7, fri: 8, sat: 14, sun: 10.5 } },
+    night: { sun: 4.5, weekday: 5, fri: 6, sat: 9 }, // Sat night eats Sunday: worse than a Fri call (which leaves Sunday free)
+    weekendDay: 4, admin: 4, twentyFour: { sat: 12, sun: 9 }, poc: -1,
+  },
+  groups: { easyMax: 0, fairMax: 2 }, // change in pain for them: <=0 Easy, <=2 Fair, more = Big ask
+  // A swap may not leave this many CA-1s (or more) in one group on one day:
+  // lates at the same site (RIH lates, Miriam lates), or the RIH weekend day shift.
+  ca1Limit: 4,
+  ca1LimitWeekend: ['WE Daytime'],
+  closeCallDays: 3,
+  staleDays: 7,
+};
+</script>
+
+<script>
+/* ===================== Excel reader (no libraries) ===================== */
+(function (root) {
+  'use strict';
+  async function inflateRaw(bytes) {
+    const ds = new DecompressionStream('deflate-raw');
+    const stream = new Blob([bytes]).stream().pipeThrough(ds);
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  async function unzip(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("This isn't an Excel (.xlsx) file. In QGenda, pick Format: Excel.");
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const files = {}, dec = new TextDecoder();
+    for (let n = 0; n < count && dv.getUint32(p, true) === 0x02014b50; n++) {
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+      const nlen = dv.getUint16(p + 28, true), xlen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+      const off = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true);
+      files[name] = { method, data: u8.subarray(start, start + csize) };
+      p += 46 + nlen + xlen + clen;
+    }
+    return {
+      names: Object.keys(files),
+      async text(name) {
+        const f = files[name];
+        if (!f) return null;
+        return dec.decode(f.method === 0 ? f.data : await inflateRaw(f.data));
+      },
+    };
+  }
+  function colIndex(ref) {
+    let n = 0;
+    for (const ch of ref.match(/^[A-Z]+/)[0]) n = n * 26 + (ch.charCodeAt(0) - 64);
+    return n;
+  }
+  async function readGrid(buf) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to read Excel files. Update it, or try Chrome or Safari.');
+    const zip = await unzip(buf);
+    const parser = new DOMParser();
+    const shared = [];
+    const ssXml = await zip.text('xl/sharedStrings.xml');
+    if (ssXml) {
+      for (const si of parser.parseFromString(ssXml, 'application/xml').getElementsByTagNameNS('*', 'si')) {
+        let s = '';
+        for (const t of si.getElementsByTagNameNS('*', 't')) s += t.textContent;
+        shared.push(s);
+      }
+    }
+    const sheetName = zip.names.filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10))[0];
+    if (!sheetName) throw new Error('No sheet found in this file.');
+    const doc = parser.parseFromString(await zip.text(sheetName), 'application/xml');
+    const rows = [];
+    let rowNo = 0;
+    for (const r of doc.getElementsByTagNameNS('*', 'row')) {
+      const row = [];
+      let colNo = 0;
+      rowNo = parseInt(r.getAttribute('r'), 10) || rowNo + 1;
+      for (const c of r.getElementsByTagNameNS('*', 'c')) {
+        const t = c.getAttribute('t');
+        let v = '';
+        if (t === 'inlineStr') { for (const tt of c.getElementsByTagNameNS('*', 't')) v += tt.textContent; }
+        else {
+          const vEl = c.getElementsByTagNameNS('*', 'v')[0];
+          if (vEl) v = t === 's' ? shared[parseInt(vEl.textContent, 10)] : vEl.textContent;
+        }
+        const ref = c.getAttribute('r');
+        colNo = ref && /^[A-Z]+/.test(ref) ? colIndex(ref) : colNo + 1;
+        row[colNo] = (v || '').trim();
+      }
+      rows[rowNo] = row;
+    }
+    return rows;
+  }
+  root.QGendaXlsx = { readGrid };
+})(window);
+</script>
+
+<script>
+/* ===================== Swap engine (pure, no network) =====================
+   A swap = two people exchange everything on a set of days D. D grows until every
+   late / call / night block touching it is whole, so shifts travel with their post days. */
+(function (root) {
+  'use strict';
+  const C = CONFIG;
+  const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+  const POSTS_OF = Object.assign({}, C.calls, C.nights);
+  const ALL_POSTS = new Set(Object.values(POSTS_OF).flat());
+  const postsOf = (t) => POSTS_OF[t] || [];
+  const DAYMS = 86400000;
+
+  function baseKind(t) {
+    if (C.regular.includes(t)) return 'reg';
+    if (C.wiRotation.includes(t)) return 'rot';
+    if (C.latePattern.test(t)) return 'late';
+    if (C.postLatePattern.test(t)) return 'postlate';
+    if (C.nights[t]) return 'night';
+    if (C.calls[t]) return 'call';
+    if (ALL_POSTS.has(t)) return 'post';
+    if (C.weekendDay.includes(t)) return 'wkd';
+    if (C.poc.includes(t)) return 'poc';
+    if (C.admin.includes(t)) return 'admin';
+    if (C.off.includes(t) || C.offPatterns.some((r) => r.test(t))) return 'off';
+    if (C.noCall.includes(t)) return 'nocall';
+    return 'unk';
+  }
+  // Kind of a shift on day i (lates on weekends/holidays are weekend shifts with no post late).
+  function kd(S, t, i) {
+    const b = baseKind(t);
+    return b === 'late' && S.weekendLike[i] ? 'wkdlate' : b;
+  }
+  const dow = (d) => d.getUTCDay();
+  const fmt = (d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dow(d)] + ' ' + (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const acadMonth = (d) => (d.getUTCMonth() + 6) % 12; // Jul = 0 ... Jun = 11
+
+  // ---------- parse the Grid By Staff export ----------
+  function sortKey(name) { return name.replace(/^[A-Z](?=[A-Z][a-z])/, '').toLowerCase(); }
+
+  function parseSchedule(rows) {
+    const paused = "QGenda's export looks different from what this app expects, so results are paused rather than risk wrong names. ";
+    let wdRow = -1;
+    for (let r = 1; r < Math.min(rows.length, 40); r++) {
+      const hits = (rows[r] || []).filter((v) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/.test(v || '')).length;
+      if (hits >= 3) { wdRow = r; break; }
+    }
+    if (wdRow < 0) throw new Error(paused + 'Check you picked Grid By Staff, format Excel.');
+    const dayRow = rows[wdRow - 1] || [], monRow = rows[wdRow - 2] || [], wdCells = rows[wdRow];
+    let printed = null;
+    for (let r = 1; r < wdRow; r++) {
+      for (const v of rows[r] || []) {
+        const m = (v || '').match(/Printed:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (m) printed = new Date(Date.UTC(+m[3], +m[1] - 1, +m[2]));
+      }
+    }
+    const cols = [];
+    let curY = null, curM = null, prev = 0;
+    const lastCol = Math.max(dayRow.length, wdCells.length) - 1;
+    for (let c = 2; c <= lastCol; c++) {
+      const m = (monRow[c] || '').match(/^([A-Za-z]{3})[a-z]*[-\s]?(\d{2,4})$/);
+      if (m && MONTHS[m[1].toLowerCase()] !== undefined) { curM = MONTHS[m[1].toLowerCase()]; curY = +m[2] < 100 ? 2000 + +m[2] : +m[2]; }
+      const d = parseInt(dayRow[c], 10);
+      if (!d) continue;
+      if (curM === null) throw new Error(paused + "Couldn't read the month above the first dates.");
+      if (d < prev && !m) { curM++; if (curM > 11) { curM = 0; curY++; } }
+      prev = d;
+      const date = new Date(Date.UTC(curY, curM, d));
+      if (['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dow(date)] !== wdCells[c]) throw new Error(paused + 'The dates and weekdays do not line up.');
+      cols.push({ c, date });
+    }
+    if (cols.length < 2) throw new Error(paused + "Couldn't read the dates.");
+    for (let i = 1; i < cols.length; i++) {
+      if (cols[i].date - cols[i - 1].date !== DAYMS) throw new Error('The dates in this file have a gap. Export one continuous date range.');
+    }
+    const people = [];
+    let cur = null;
+    for (let r = wdRow + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row) continue;
+      const name = (row[1] || '').trim();
+      if (name) { cur = { name, days: cols.map(() => []) }; people.push(cur); }
+      if (!cur) continue;
+      cols.forEach((col, i) => { const v = (row[col.c] || '').trim(); if (v) cur.days[i].push(v); });
+    }
+    if (people.length < 10) throw new Error(paused + 'Too few residents found.');
+    // Days past the published schedule are blank for everyone: drop them so they don't look like holidays.
+    let lastUsed = cols.length - 1;
+    while (lastUsed > 0 && people.every((p) => p.days[lastUsed].length === 0)) lastUsed--;
+    const trimmed = cols.length - 1 - lastUsed;
+    if (trimmed) { cols.length = lastUsed + 1; people.forEach((p) => (p.days.length = lastUsed + 1)); }
+    let known = 0, total = 0;
+    const unknown = new Set();
+    people.forEach((p) => p.days.forEach((ts) => ts.forEach((t) => { total++; if (baseKind(t) === 'unk') unknown.add(t); else known++; })));
+    if (total === 0 || known / total < 0.85) throw new Error(paused + 'Too many shift names it does not recognize.');
+    // Classes: three alphabetical runs = CA-3, CA-2, CA-1.
+    const runs = [[]];
+    people.forEach((p, i) => {
+      if (i > 0 && sortKey(p.name) < sortKey(people[i - 1].name)) runs.push([]);
+      runs[runs.length - 1].push(p);
+    });
+    const warnings = [];
+    if (runs.length === 3) { runs[0].forEach((p) => (p.cls = 3)); runs[1].forEach((p) => (p.cls = 2)); runs[2].forEach((p) => (p.cls = 1)); }
+    else { people.forEach((p) => (p.cls = 0)); warnings.push("Couldn't tell the classes apart. Set them under Classes, or CA-1 rules stay off."); }
+    if (trimmed) warnings.push('The last ' + trimmed + ' day(s) in this file are blank for everyone (not published yet), so they were left out.');
+    if (unknown.size) warnings.push('New shift names, treated as busy: ' + [...unknown].join(', '));
+    const dates = cols.map((c) => c.date);
+    for (let i = 1; i < dates.length; i++) {
+      if (dates[i].getUTCMonth() === 6 && dates[i].getUTCDate() === 1) warnings.push('This file runs past July 1. Classes change then, so results after June 30 may use last year\'s classes.');
+    }
+    const S = { dates, people, warnings, printed, weekendLike: [] };
+    S.weekendLike = dates.map((d, i) => dow(d) === 0 || dow(d) === 6 || !people.some((p) => p.days[i].some((t) => baseKind(t) === 'reg')));
+    return S;
+  }
+
+  // ---------- blocks ----------
+  const has = (days, i, pred) => i >= 0 && i < days.length && days[i].some(pred);
+
+  function blockAt(S, days, i) {
+    const out = new Set([i]);
+    for (const t of days[i]) {
+      const k = kd(S, t, i);
+      if (k === 'off' || k === 'unk') return null;
+      if (k === 'late') { if (has(days, i + 1, (x) => kd(S, x, i + 1) === 'postlate')) out.add(i + 1); }
+      else if (k === 'postlate') { if (has(days, i - 1, (x) => kd(S, x, i - 1) === 'late')) out.add(i - 1); }
+      else if (k === 'call' || k === 'night') {
+        if (k === 'night' && has(days, i + 1, (x) => x === t)) return null; // only the last night of a run moves
+        if (has(days, i + 1, (x) => postsOf(t).includes(x))) out.add(i + 1);
+      } else if (k === 'post') {
+        const src = (days[i - 1] || []).find((x) => postsOf(x).includes(t));
+        const inRun = src && C.nights[src] && has(days, i - 2, (x) => x === src);
+        if (src && !inRun) out.add(i - 1);
+      }
+    }
+    return out;
+  }
+
+  function closure(S, U, P, seed) {
+    const D = new Set(seed);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const i of [...D]) {
+        for (const days of [U.days, P.days]) {
+          const b = blockAt(S, days, i);
+          if (!b) return null;
+          for (const j of b) if (!D.has(j)) { D.add(j); grew = true; }
+        }
+      }
+      if (D.size > 6) return null;
+    }
+    return [...D].sort((a, b) => a - b);
+  }
+
+  // Count broken rules in a window: shift without its post day, post day without its shift,
+  // or working on a post call day. A swap may not add any.
+  function pairFailures(S, days, lo, hi) {
+    let n = 0;
+    for (let i = Math.max(0, lo); i <= Math.min(days.length - 1, hi); i++) {
+      for (const t of days[i]) {
+        const k = kd(S, t, i);
+        if ((k === 'call' || k === 'night') && i + 1 < days.length) {
+          const cont = k === 'night' && days[i + 1].includes(t);
+          // A free day after a night is as good as its post day (lets the last night of a run move).
+          const freeAfterNight = k === 'night' && days[i + 1].length === 0;
+          if (!cont && !freeAfterNight &&!days[i + 1].some((x) => postsOf(t).includes(x))) n++;
+        }
+        if (k === 'post') {
+          if (i > 0 && !days[i - 1].some((x) => postsOf(x).includes(t))) n++;
+          if (days[i].some((x) => x !== t && kd(S, x, i) !== 'off')) n++;
+        }
+        if (k === 'late' && i + 1 < days.length && !S.weekendLike[i + 1] && !days[i + 1].some((x) => kd(S, x, i + 1) === 'postlate')) n++;
+        if (k === 'postlate' && i > 0 && !days[i - 1].some((x) => kd(S, x, i - 1) === 'late')) n++;
+      }
+    }
+    return n;
+  }
+
+  function isRotator(X, i) {
+    for (let j = i - 4; j <= i + 4; j++) if (j >= 0 && j < X.days.length && X.days[j].some((t) => baseKind(t) === 'rot')) return true;
+    return false;
+  }
+
+  // Can X take shift t on day i? Hard problems block the swap; soft ones become warnings.
+  function receiveProblems(S, X, t, i, who, other) {
+    const d = S.dates[i], hard = [], soft = [];
+    const k = kd(S, t, i);
+    if (k === 'unk' || k === 'off') hard.push('cannot move');
+    if (C.admin.includes(t)) { if (X.cls === 0) soft.push('admin shifts are CA-3 only'); else if (X.cls !== 3) hard.push('admin is CA-3 only'); }
+    if (C.wiShifts.includes(t)) {
+      if (X.cls === 1) { if (acadMonth(d) < 6) hard.push('no CA-1s on W&I before January'); else soft.push('Only if ' + who + ' done W&I'); }
+      if (X.cls === 2 && acadMonth(d) < 11) soft.push('Only if ' + who + ' done W&I');
+    }
+    if (C.rihCallShifts.includes(t) && X.cls === 1) {
+      if (acadMonth(d) < 4) soft.push('CA-1s rarely take call before November');
+      if (S.people.some((p) => p !== X && p !== other && p.cls === 1 && p.days[i].includes(t))) hard.push('a CA-1 is already on that call');
+    }
+    if (k === 'poc') {
+      const onSched = X.days.some((ts) => ts.some((x) => baseKind(x) === 'poc'));
+      const onList = (S.pocList || []).some((n) => n.toLowerCase() === X.name.toLowerCase());
+      if (!onSched && !onList) hard.push('not on the POC list');
+    }
+    if (k === 'rot' && !isRotator(X, i)) hard.push('not on W&I rotation');
+    return { hard, soft };
+  }
+
+  // ---------- pain ----------
+  function dayType(S, i) {
+    const w = dow(S.dates[i]);
+    if (w === 6) return 'sat';
+    if (w === 0 || S.weekendLike[i]) return 'sun';
+    if (w === 5 || S.weekendLike[i + 1]) return 'fri'; // the day before a holiday counts like a Friday
+    return 'weekday';
+  }
+  function painTask(S, t, i) {
+    const k = kd(S, t, i), dt = dayType(S, i), P = C.pain;
+    const num = () => +((t.match(C.latePattern) || [])[2] || 0);
+    if (k === 'late') return (P.late[num()] || 3) * (dt === 'fri' ? P.fridayLateFactor : 1);
+    if (k === 'wkdlate') { const tbl = P.weekendLate[dt === 'sat' ? 'sat' : 'sun']; return /^Miriam/.test(t) && tbl[num()] !== undefined ? tbl[num()] : P.weekendLate.other; }
+    if (k === 'call') { const c = P.call[t] || P.call['RIH Call']; return dt === 'sat' ? c.sat : dt === 'sun' ? c.sun : dt === 'fri' && c.fri !== undefined ? c.fri : c.weekday; }
+    if (k === 'night') return P.night[dt];
+    if (k === 'wkd') return P.weekendDay;
+    if (k === 'admin') return P.admin;
+    if (k === 'poc') return P.poc;
+    return 0;
+  }
+  function is24(S, ts, i) { return ts.includes('RIH Night') && ts.some((t) => ['wkd', 'admin'].includes(kd(S, t, i))); }
+  function painDay(S, ts, i) {
+    if (is24(S, ts, i)) return C.pain.twentyFour[dayType(S, i) === 'sat' ? 'sat' : 'sun'];
+    return ts.reduce((a, t) => a + painTask(S, t, i), 0);
+  }
+  function dayLabel(S, ts, i) {
+    if (!ts.length) return S.weekendLike[i] ? 'off' : '—';
+    if (is24(S, ts, i)) return '24-hr shift (' + ts.join(' + ') + ')';
+    return ts.join(' + ');
+  }
+
+  // ---------- goals ----------
+  function goalMet(S, goal, ts, i) {
+    if (goal === 'regular') return S.weekendLike[i] ? ts.every((t) => kd(S, t, i) === 'nocall') :ts.every((t) => ['reg', 'rot'].includes(kd(S, t, i)));
+    if (goal === 'postcall') return ts.some((t) => kd(S, t, i) === 'post');
+    if (goal === 'postlate') return ts.some((t) => kd(S, t, i) === 'postlate');
+    if (goal === 'givepoc') return !ts.some((t) => kd(S, t, i) === 'poc');
+    return false;
+  }
+  const isCallish = (S, t, i) => ['call', 'night'].includes(kd(S, t, i));
+  const sameDay = (a, b) => a.length === b.length && a.every((x, j) => x === b[j]);
+  const regWeekday = (S, ts, i) => !S.weekendLike[i] && ts.length > 0 && ts.every((t) => kd(S, t, i) === 'reg');
+
+  const onlyNoCall = (S, ts, i) => ts.length > 0 && ts.every((t) => kd(S, t, i) === 'nocall');
+  const onlyPostsOrFree = (S, ts, i) => ts.every((t) => ['post', 'postlate'].includes(kd(S, t, i)));
+
+  function exchangeOk(S, U, P, D) {
+    const nu = U.days.slice(), np = P.days.slice();
+    for (const i of D) {
+      const uNo = onlyNoCall(S, U.days[i], i), pNo = onlyNoCall(S, P.days[i], i);
+      if (uNo && pNo) { continue; }
+      if (pNo) { if (!onlyPostsOrFree(S, U.days[i], i)) return null; nu[i] = []; np[i] = U.days[i]; continue; }
+      if (uNo) { if (!onlyPostsOrFree(S, P.days[i], i)) return null; np[i] = []; nu[i] = P.days[i]; continue; }
+      nu[i] = P.days[i]; np[i] = U.days[i];
+    }
+    const lo = D[0] - 1, hi = D[D.length - 1] + 1;
+    if (pairFailures(S, nu, lo, hi) > pairFailures(S, U.days, lo, hi)) return null;
+    if (pairFailures(S, np, lo, hi) > pairFailures(S, P.days, lo, hi)) return null;
+    for (const i of D) {
+      if (U.days[i].some((t) => kd(S, t, i) === 'poc') && !regWeekday(S, P.days[i], i)) return null;
+      if (P.days[i].some((t) => kd(S, t, i) === 'poc') && !regWeekday(S, U.days[i], i)) return null;
+    }
+    return { nu, np };
+  }
+
+  // Which CA-1 limit group a shift belongs to: "late:RIH", "late:Miriam", "wkd" (RIH weekend day), or null.
+  function ca1Group(t) {
+    const m = t.match(C.latePattern);
+    if (m) return 'late:' + m[1];
+    return C.ca1LimitWeekend.includes(t) ? 'wkd' : null;
+  }
+  function ca1Counts(S, U, P, uDay, pDay, i) {
+    const n = {};
+    for (const X of S.people) {
+      if (X.cls !== 1) continue;
+      const ts = X === U ? uDay : X === P ? pDay : X.days[i];
+      new Set(ts.map(ca1Group).filter(Boolean)).forEach((g) => (n[g] = (n[g] || 0) + 1));
+    }
+    return n;
+  }
+  // True if the swap pushes a group to the CA-1 limit on day i (and makes it worse than before).
+  function tooManyCa1(S, U, P, nu, np, i) {
+    const before = ca1Counts(S, U, P, U.days[i], P.days[i], i), after = ca1Counts(S, U, P, nu[i], np[i], i);
+    return Object.keys(after).some((g) => after[g] >= C.ca1Limit && after[g] > (before[g] || 0));
+  }
+
+  function evaluate(S, U, P, D, t, goal) {
+    if (D.every((i) => sameDay(U.days[i], P.days[i]))) return null;
+    const ex = exchangeOk(S, U, P, D);
+    if (!ex) return null;
+    const { nu, np } = ex;
+    if (!goalMet(S, goal, nu[t], t)) return null;
+    if ((U.cls === 1 || P.cls === 1) && D.some((i) => tooManyCa1(S, U, P, nu, np, i))) return null;
+    const notes = [], theyTake = [], youTake = [];
+    let delta = 0;
+    for (const i of D) {
+      if (sameDay(nu[i], U.days[i]) && sameDay(np[i], P.days[i])) continue;
+      for (const x of np[i]) { const pr = receiveProblems(S, P, x, i, P.name + ' has', U); if (pr.hard.length) return null; pr.soft.forEach((s) => notes.push({ text: s, bad: false })); }
+      for (const x of nu[i]) { const pr = receiveProblems(S, U, x, i, "you've", P); if (pr.hard.length) return null; pr.soft.forEach((s) => notes.push({ text: s, bad: false })); }
+      if (onlyNoCall(S, P.days[i], i)) notes.push({ text: P.name + ' has ' + fmt(S.dates[i]) + ' off (Res - No Call), may have plans', bad: true });
+      delta += painDay(S, np[i], i) - painDay(S, P.days[i], i);
+      if (np[i].length) theyTake.push({ text: dayLabel(S, np[i], i), date: fmt(S.dates[i]), i });
+      if (nu[i].length) youTake.push({ text: dayLabel(S, nu[i], i), date: fmt(S.dates[i]), i, ts: nu[i] });
+    }
+    // Calls close together for them.
+    D.forEach((i) => {
+      if (!U.days[i].some((x) => isCallish(S, x, i))) return;
+      for (let j = i - C.closeCallDays; j <= i + C.closeCallDays; j++) {
+        if (j < 0 || j >= np.length || D.includes(j)) continue;
+        const c = np[j].find((x) => isCallish(S, x, j));
+        if (c) notes.push({ text: P.name + ' has ' + c + ' ' + fmt(S.dates[j]), bad: true });
+      }
+    });
+    // They work the Sunday right after a Fri/Sat call block.
+    const last = D[D.length - 1];
+    if (D.some((i) => U.days[i].some((x) => isCallish(S, x, i))) && dow(S.dates[last]) === 6 && last + 1 < np.length) {
+      const sun = np[last + 1].filter((x) => !['off', 'nocall', 'call', 'night'].includes(kd(S, x, last + 1))); // calls already flagged above
+      if (sun.length) notes.push({ text: P.name + ' works ' + fmt(S.dates[last + 1]) + ' (' + sun.join(', ') + ')', bad: true });
+    }
+    // You pick up shifts beyond what the goal needs.
+    youTake.forEach((y) => {
+      const extra = y.ts.filter((x) => {
+        const k = kd(S, x, y.i);
+        if (['reg', 'rot', 'post', 'postlate', 'off'].includes(k)) return false;
+        if (goal === 'postcall' && (k === 'call' || k === 'night') && y.i === t - 1) return false;
+        if (goal === 'postlate' && k === 'late' && y.i === t - 1) return false;
+        return true;
+      });
+      if (extra.length) notes.push({ text: 'You take their ' + extra.join(' + ') + ' ' + y.date, bad: false });
+    });
+    const dr = Math.round(delta * 100) / 100; // round first so the label and the words always agree
+    const group = dr <= C.groups.easyMax ? 'easy' : dr <= C.groups.fairMax ? 'fair' : 'big';
+    const seen = new Set();
+    const uniq = notes.filter((n) => (seen.has(n.text) ? false : seen.add(n.text)));
+    return { name: P.name, cls: P.cls, group, delta: dr, notes: uniq, theyTake, youTake, days: D, before: { you: U.days, them: P.days }, after: { you: nu, them: np }, P };
+  }
+
+  // A later late/call of theirs you're free to take, to even things out.
+  function paybackFor(S, U, P, delta, t) {
+    const out = [];
+    for (let i = t + 2; i < S.dates.length; i++) {
+      if (!P.days[i].some((x) => ['late', 'call'].includes(kd(S, x, i)))) continue;
+      const B = blockAt(S, P.days, i);
+      if (!B || Math.min(...B) !== i) continue;
+      const D = closure(S, U, P, [...B]);
+      if (!D || D.length !== B.size) continue;
+      if (!D.every((j) => (S.weekendLike[j] ? U.days[j].length === 0 : U.days[j].length && U.days[j].every((x) => ['reg', 'rot'].includes(kd(S, x, j)))))) continue;
+      if (!exchangeOk(S, U, P, D)) continue;
+      if (D.some((j) => P.days[j].some((x) => receiveProblems(S, U, x, j, "you've", P).hard.length))) continue;
+      const pain = D.reduce((a, j) => a + painDay(S, P.days[j], j), 0);
+      const label = D.map((j) => {
+        const isPost = P.days[j].some((x) => ['post', 'postlate'].includes(kd(S, x, j)));
+        return (isPost ? 'post' : P.days[j].join(' + ')) + ' ' + fmt(S.dates[j]);
+      }).join(' + ');
+      out.push({ label, pain });
+    }
+    out.sort((a, b) => Math.abs(a.pain - delta) - Math.abs(b.pain - delta));
+    return out.slice(0, 2);
+  }
+
+  function findSwaps(S, userName, dateIso, goal, opts) {
+    S.pocList = (opts && opts.pocList) || [];
+    const U = S.people.find((p) => p.name === userName);
+    if (!U) throw new Error('Pick your name first.');
+    const t = S.dates.findIndex((d) => iso(d) === dateIso);
+    if (t < 0) throw new Error('That day is not in the loaded schedule.');
+    const ts = U.days[t], day = fmt(S.dates[t]);
+    if (goal === 'givepoc' && !ts.some((x) => kd(S, x, t) === 'poc')) return { message: "You don't have a POC on " + day + '.', results: [] };
+    if (goal !== 'givepoc' && goalMet(S, goal, ts, t)) return { message: day + ' is already ' + goalText(S, goal, t) + '.', results: [] };
+    if (ts.some((x) => ['off', 'unk'].includes(kd(S, x, t)))) return { message: day + ' is ' + ts.join(' + ') + ', which this app can\'t move.', results: [] };
+    const seeds = [[t]];
+    if (t > 0) seeds.push([t - 1, t], [t - 1]);
+    const best = new Map();
+    const order = { easy: 0, fair: 1, big: 2 };
+    for (const P of S.people) {
+      if (P === U) continue;
+      const tried = new Set();
+      for (const seed of seeds) {
+        const D = closure(S, U, P, seed);
+        if (!D || !D.includes(t)) continue;
+        const key = D.join(',');
+        if (tried.has(key)) continue;
+        tried.add(key);
+        const r = evaluate(S, U, P, D, t, goal);
+        if (!r) continue;
+        const cur = best.get(P.name);
+        const better = !cur || order[r.group] < order[cur.group] || (r.group === cur.group && (r.delta < cur.delta || (r.delta === cur.delta && r.days.length < cur.days.length)));
+        if (better) best.set(P.name, r);
+      }
+    }
+    const results = [...best.values()].sort((a, b) => order[a.group] - order[b.group] || a.delta - b.delta || a.days.length - b.days.length || a.notes.length - b.notes.length || a.name.localeCompare(b.name));
+    results.forEach((r) => { if (r.group === 'big') r.payback = paybackFor(S, U, r.P, r.delta, t); });
+    return { message: results.length ? '' : 'No swaps found for ' + day + '. Try another goal, or load more months.', results, t };
+  }
+
+  function goalText(S, goal, i) {
+    if (goal === 'regular') return S.weekendLike[i] ? 'a free day' : 'a regular day';
+    return { postcall: 'a post call day', postlate: 'a post late day', givepoc: 'free of POC' }[goal];
+  }
+
+  root.SwapEngine = { parseSchedule, findSwaps, baseKind, kd, fmt, iso, dayLabel, goalText, painDay };
+})(window);
+</script>
+
+<script>
+/* ===================== Built-in self-test (made-up schedule) ===================== */
+(function (root) {
+  'use strict';
+  // Build a schedule from a compact text grid. Rows: "Name|cls|shift;shift;..." one entry per day.
+  function mk(startIso, rows) {
+    const start = new Date(startIso + 'T00:00:00Z');
+    const n = rows[0].split('|')[2].split(';').length;
+    const dates = Array.from({ length: n }, (_, i) => new Date(start.getTime() + i * 86400000));
+    const people = rows.map((r) => {
+      const [name, cls, cells] = r.split('|');
+      return { name, cls: +cls, days: cells.split(';').map((c) => (c ? c.split('+') : [])) };
+    });
+    const S = { dates, people, warnings: [], weekendLike: [] };
+    S.weekendLike = dates.map((d, i) => d.getUTCDay() === 0 || d.getUTCDay() === 6 || !people.some((p) => p.days[i].includes('Resident - Working')));
+    return S;
+  }
+  const R = 'Resident - Working', W = 'W&I - Working.';
+  // Week starting Mon 2026-12-14 ... Sun 12-20, then Mon 12-21 ... Fri 12-25 (holiday: nobody regular).
+  function base() {
+    return mk('2026-12-14', [
+      `You|3|${W};${W};${W};${W};W&I Call;Post W&I Call;;${R};${R};${R};${R};`,
+      `Free|2|${R};${R};${R};${R};${R};;;${R};RIH Call;Post RIH Call;${R};`,
+      `SunWork|3|${R};${R};${R};${R};${R};;WE Daytime;${R};${R};${R};${R};`,
+      `SatWork|2|${R};${R};${R};${R};${R};WE Daytime;;${R};${R};${R};${R};`,
+      `CallWed|3|${R};${R};RIH Call;Post RIH Call;${R};;;${R};${R};${R};${R};`,
+      `Intern|1|${R};${R};${R};${R};${R};;;${R};${R};${R};${R};`,
+      `Away|2|Vacation;Vacation;Vacation;Vacation;Vacation;;;${R};${R};${R};${R};`,
+      `Rotator|2|${W};${W};${W};${W};${W};;;${W};${W};${W};${W};`,
+      `LateFri|3|${R};${R};${R};${R};Miriam Late 1;;;${R};${R};${R};${R};`,
+      `NightRun|2|${R};${R};RIH Night;RIH Night;RIH Night;Post RIH Night;;${R};${R};${R};${R};`,
+      `Poc|3|${R};${R};${R};RIH POC;${R};;;${R};${R};${R};${R};`,
+      `Late2|2|${R};Miriam Late 2;Post Miriam Late 2;${R};${R};;;${R};${R};${R};${R};`,
+      `Late4|3|${R};${R};${R};${R};${R};;;RIH Late 4;Post RIH Late 4;${R};${R};`,
+      `Odd|3|${R};${R};${R};${R};Mystery Shift;;;${R};${R};${R};${R};`,
+      `NoCall|3|${R};${R};${R};${R};${R};Res - No Call;Res - No Call;${R};${R};${R};${R};`,
+      `Intern2|1|${R};${R};${R};${R};${R};;;RIH Call;Post RIH Call;${R};${R};`,
+      `RunWknd|2|${R};${R};${R};${R};RIH Night;RIH Night;RIH Night;Post RIH Night;${R};${R};${R};`,
+      // Three CA-1s already on RIH lates Wed 12/23, and three on WE Daytime Sat 12/19.
+      `LateA|1|${R};${R};${R};${R};${R};WE Daytime;;${R};${R};RIH Late 1;Post RIH Late 1;`,
+      `LateB|1|${R};${R};${R};${R};${R};WE Daytime;;${R};${R};RIH Late 2;Post RIH Late 2;`,
+      `LateC|1|${R};${R};${R};${R};${R};WE Daytime;;${R};${R};RIH Late 3;Post RIH Late 3;`,
+      `LateD|3|${R};${R};${R};${R};${R};;;${R};${R};RIH Late 4;Post RIH Late 4;`,
+    ]);
+  }
+  function run() {
+    const E = root.SwapEngine, out = [];
+    const ok = (name, cond, extra) => out.push({ name, pass: !!cond, extra: extra || '' });
+    const names = (res) => res.results.map((r) => r.name);
+    const find = (res, n) => res.results.find((r) => r.name === n);
+
+    let S = base();
+    let res = E.findSwaps(S, 'You', '2026-12-18', 'regular');
+    ok('Free person can take your Fri W&I Call', find(res, 'Free'));
+    ok('Taking a W&I call for nothing is a Big ask', find(res, 'Free') && find(res, 'Free').group === 'big');
+    ok('Big ask suggests a payback shift', find(res, 'Free') && find(res, 'Free').payback && find(res, 'Free').payback.length > 0);
+    ok('No CA-1 on W&I in December', !find(res, 'Intern'));
+    ok('Vacation person never offered', !find(res, 'Away'));
+    ok('Unknown shift never offered', !find(res, 'Odd'));
+    ok('"Works Sunday" warning', find(res, 'SunWork') && find(res, 'SunWork').notes.some((n) => /works Sun/.test(n.text)));
+    ok('Close call warning (RIH Call Wed)', find(res, 'CallWed') && find(res, 'CallWed').notes.some((n) => /RIH Call/.test(n.text)));
+    ok('You pick up their Saturday shift: warned', find(res, 'SatWork') && find(res, 'SatWork').notes.some((n) => /You take their WE Daytime/.test(n.text)));
+    ok('Night run (middle nights) never moves', !find(res, 'NightRun'));
+    ok('Res - No Call weekend: post call may land on it, with a warning', find(res, 'NoCall') && find(res, 'NoCall').notes.some((n) => /Res - No Call/.test(n.text) && n.bad));
+    const satRes = E.findSwaps(S, 'SatWork', '2026-12-19', 'regular');
+    ok('Res - No Call person never gets a working shift (WE Daytime)', satRes.results.length > 0 && !find(satRes, 'NoCall'));
+    ok('W&I rotator can take W&I call', find(res, 'Rotator'));
+    ok('Trading your call for their Friday late is not "a regular day"', !find(res, 'LateFri'));
+    // After January, CA-1 shows with a warning.
+    S = base(); S.dates = S.dates.map((d) => new Date(d.getTime() + 49 * 86400000)); // shift to Feb 1-11 2027 (Mon start)
+    S.weekendLike = S.dates.map((d, i) => d.getUTCDay() % 6 === 0 || !S.people.some((p) => p.days[i].includes(R)));
+    res = E.findSwaps(S, 'You', E.iso(S.dates[4]), 'regular');
+    ok('From January a CA-1 shows, with "only if done W&I"', find(res, 'Intern') && find(res, 'Intern').notes.some((n) => /done W&I/.test(n.text)));
+    // POC
+    S = base();
+    res = E.findSwaps(S, 'Poc', '2026-12-17', 'givepoc');
+    ok('POC goes only to POC-eligible people (none here)', res.results.length === 0);
+    res = E.findSwaps(S, 'Poc', '2026-12-17', 'givepoc', { pocList: ['Free'] });
+    ok('POC list makes someone eligible', find(res, 'Free') && find(res, 'Free').group === 'easy');
+    ok('POC not offered to people on a call/late that day', !find(res, 'CallWed'));
+    // Post late goal: Free wants Wed 12/16 as post late -> takes Late2's Tue late.
+    res = E.findSwaps(S, 'Free', '2026-12-16', 'postlate');
+    ok('Post late goal finds the person with a late the day before', find(res, 'Late2'));
+    // Post call goal: Free wants Thu 12/17 post call -> CallWed.
+    res = E.findSwaps(S, 'Free', '2026-12-17', 'postcall');
+    ok('Post call goal finds the person on call the night before', find(res, 'CallWed') && find(res, 'CallWed').group === 'easy');
+    // Points match the rules page (Wed 12/16 = day 2, Fri 12/18 = day 4).
+    const pts = (ts, i, v) => Math.abs(E.painDay(S, ts, i) - v) < 1e-9;
+    ok('Weekday lates and calls match the rules page', pts(['RIH Late 1'], 2, 4) && pts(['RIH Late 4'], 2, 3) && pts(['RIH Call'], 2, 6) && pts(['W&I Call'], 2, 7));
+    ok('Friday lates and calls match the rules page', pts(['RIH Late 1'], 4, 4.8) && pts(['RIH Call'], 4, 7) && pts(['W&I Call'], 4, 8));
+    ok('A Saturday night counts as worse than a Friday W&I call', pts(['RIH Night'], 5, 9) && E.painDay(S, ['RIH Night'], 5) > E.painDay(S, ['W&I Call'], 4));
+    // Already met
+    res = E.findSwaps(S, 'Free', '2026-12-15', 'regular');
+    ok('Already-regular day says so', /already/.test(res.message));
+    // Never work on a post call day
+    res = E.findSwaps(S, 'You', '2026-12-19', 'regular');
+    ok('Nobody ends up working on a post call day', res.results.length > 0 && res.results.every((r) => r.after.them.every((ts) => !(ts.some((t) => /^Post (RIH|W&I) (Call|Night)/.test(t)) && ts.some((t) => !/^Post/.test(t))))));
+    // CA-1 can take another CA-1's RIH call (the giver doesn't count as "already on it").
+    res = E.findSwaps(S, 'Intern2', '2026-12-21', 'regular');
+    ok('A CA-1 can take another CA-1\'s RIH call', find(res, 'Intern'));
+    // Last night of a run moves to someone free that day; middle nights don't.
+    res = E.findSwaps(S, 'RunWknd', '2026-12-20', 'regular');
+    ok('Last night of a run can move (to someone free that day)', find(res, 'Free'));
+    res = E.findSwaps(S, 'RunWknd', '2026-12-19', 'regular');
+    ok('A middle night of a run never moves', res.results.length === 0);
+    // CA-1 limit: no 4th CA-1 on RIH lates, or on WE Daytime, the same day.
+    res = E.findSwaps(S, 'LateD', '2026-12-23', 'regular');
+    ok('No 4th CA-1 on RIH lates the same day', res.results.length > 0 && !find(res, 'Intern'));
+    res = E.findSwaps(S, 'SatWork', '2026-12-19', 'regular');
+    ok('No 4th CA-1 on WE Daytime the same day', find(res, 'Free') && !find(res, 'Intern'));
+    // Res - No Call already counts as a free day.
+    res = E.findSwaps(S, 'NoCall', '2026-12-19', 'regular');
+    ok('Res - No Call day already counts as free', /already/.test(res.message));
+    // Parser: month rollover Dec -> Jan with no new month label.
+    const rows = [];
+    rows[1] = ['', 'Printed: 12/1/2026'];
+    rows[3] = ['', '', 'Dec-26'];
+    rows[4] = ['', '', '30', '31', '1', '2'];
+    rows[5] = ['', '', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (let k = 0; k < 10; k++) rows[6 + k] = ['', 'Person' + String.fromCharCode(65 + k), R, R, '', ''];
+    rows[6][4] = 'RIH Call'; rows[6][5] = 'Post RIH Call';
+    try {
+      const P = E.parseSchedule(rows);
+      ok('Reads a Dec → Jan file correctly', E.iso(P.dates[2]) === '2027-01-01' && P.dates.length === 4);
+      ok('A weekday with nobody regular (Fri 1/1) counts as a holiday', P.weekendLike[2] && !P.weekendLike[1]);
+      ok('The day before a holiday (Thu 12/31) is priced like a Friday', Math.abs(E.painDay(P, ['RIH Late 1'], 1) - 4.8) < 1e-9 && E.painDay(P, ['W&I Call'], 1) === 8 && E.painDay(P, ['RIH Late 1'], 0) === 4);
+    } catch (e) { ok('Reads a Dec → Jan file correctly', false); }
+    return out;
+  }
+  root.SwapSelfTest = { run };
+})(window);
+</script>
+
+<script>
+/* ===================== App screens ===================== */
+(function () {
+  'use strict';
+  const E = window.SwapEngine;
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('swapfinder.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('swapfinder.' + k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } },
+    clear() { try { Object.keys(localStorage).filter((k) => k.startsWith('swapfinder.')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ } },
+  };
+  let S = null, goal = 'regular', results = [], cur = 0, lastView = 'vChoose';
+  const views = ['vLoad', 'vChoose', 'vList', 'vDetail', 'vPoc', 'vClasses', 'vTest'];
+  function show(v) { views.forEach((x) => $(x).classList.toggle('hidden', x !== v)); $('foot').classList.toggle('hidden', v === 'vLoad' && !S); window.scrollTo(0, 0); }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ----- schedule save/restore (this phone only) -----
+  function serialize(s) { return { dates: s.dates.map((d) => E.iso(d)), people: s.people.map((p) => ({ name: p.name, cls: p.cls, days: p.days })), warnings: s.warnings, printed: s.printed ? E.iso(s.printed) : null, weekendLike: s.weekendLike }; }
+  function revive(o) { return { dates: o.dates.map((d) => new Date(d + 'T00:00:00Z')), people: o.people, warnings: o.warnings || [], printed: o.printed ? new Date(o.printed + 'T00:00:00Z') : null, weekendLike: o.weekendLike }; }
+  function applyClassFixes() { const fixes = store.get('classFixes', {}); S.people.forEach((p) => { if (fixes[p.name] !== undefined) p.cls = fixes[p.name]; }); }
+
+  function useSchedule(s, save) {
+    S = s;
+    if (save) store.set('schedule', serialize(s));
+    applyClassFixes();
+    $('rangeLabel').textContent = E.fmt(S.dates[0]) + ' – ' + E.fmt(S.dates[S.dates.length - 1]);
+    const me = $('me');
+    me.innerHTML = '<option value="">Pick your name</option>' + S.people.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+    const saved = store.get('me', '');
+    if (S.people.some((p) => p.name === saved)) me.value = saved;
+    const day = $('day');
+    day.min = E.iso(S.dates[0]); day.max = E.iso(S.dates[S.dates.length - 1]);
+    const today = new Date(); const todayIso = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())).toISOString().slice(0, 10);
+    if (!day.value || day.value < day.min || day.value > day.max) day.value = todayIso >= day.min && todayIso <= day.max ? todayIso : day.min;
+    const warns = S.warnings.slice();
+    if (S.printed) { const age = Math.floor((Date.now() - S.printed.getTime()) / 86400000); if (age > CONFIG.staleDays) warns.unshift(`This file was exported ${age} days ago. QGenda changes daily, so export a fresh one before asking anyone.`); }
+    $('warnBox').innerHTML = warns.map((w) => `<div class="chip" style="display:block;margin-bottom:8px">${esc(w)}</div>`).join('');
+    updateDayInfo();
+    show('vChoose');
+  }
+
+  $('file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    $('loadErr').textContent = '';
+    if (!f) return;
+    try { const rows = await window.QGendaXlsx.readGrid(await f.arrayBuffer()); useSchedule(E.parseSchedule(rows), true); }
+    catch (err) { $('loadErr').textContent = err instanceof TypeError || err instanceof RangeError ? "Couldn't read this file. Export it again from QGenda (Grid By Staff, Format: Excel) and load that." : err.message || String(err); }
+    e.target.value = '';
+  });
+
+  $('trySample').addEventListener('click', () => { useSchedule(sampleSchedule(), false); });
+
+  // ----- choose -----
+  function person() { return S && S.people.find((p) => p.name === $('me').value); }
+  function dayIndex() { return S ? S.dates.findIndex((d) => E.iso(d) === $('day').value) : -1; }
+  function updateDayInfo() {
+    const p = person(), i = dayIndex();
+    $('gRegular').textContent = i >= 0 && S.weekendLike[i] ? 'A free day' : 'A regular day';
+    $('dayInfo').textContent = p && i >= 0 ? 'You have: ' + E.dayLabel(S, p.days[i], i) : '';
+  }
+  $('me').addEventListener('change', () => { store.set('me', $('me').value); updateDayInfo(); });
+  $('day').addEventListener('change', updateDayInfo);
+  document.querySelectorAll('.goal').forEach((b) => b.addEventListener('click', () => {
+    goal = b.dataset.goal;
+    document.querySelectorAll('.goal').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    $('chooseErr').textContent = '';
+  }));
+  document.querySelectorAll('.goal').forEach((x) => x.setAttribute('aria-pressed', x.dataset.goal === 'regular'));
+  document.querySelector('.goal[data-goal="regular"]').classList.add('on');
+  $('pickFile').addEventListener('click', () => $('file').click());
+
+  $('find').addEventListener('click', () => {
+    $('chooseErr').textContent = '';
+    if (!person()) { $('chooseErr').textContent = 'Pick your name first.'; return; }
+    if (dayIndex() < 0) { $('chooseErr').textContent = 'Pick a day inside the loaded schedule.'; return; }
+    let res;
+    try { res = E.findSwaps(S, $('me').value, $('day').value, goal, { pocList: store.get('pocList', []) }); }
+    catch (err) { $('chooseErr').textContent = err.message; return; }
+    results = res.results;
+    const i = dayIndex();
+    $('listTitle').textContent = E.fmt(S.dates[i]) + ' → ' + E.goalText(S, goal, i);
+    $('listMsg').textContent = res.message || `${results.length} ${results.length === 1 ? 'person' : 'people'} could make it happen. Easy asks first.`;
+    $('list').classList.toggle('hidden', !results.length);
+    $('list').innerHTML = results.map((r, k) => `<button class="row" data-k="${k}"><span><b style="font-weight:600">${esc(r.name)}</b> <span class="tiny muted">${clsText(r.cls)}</span>${r.notes.length ? `<span class="hint">${esc(r.notes[0].text)}${r.notes.length > 1 ? ' +' + (r.notes.length - 1) : ''}</span>` : ''}</span>${pill(r.group)}</button>`).join('');
+    $('list').querySelectorAll('.row').forEach((b) => b.addEventListener('click', () => openDetail(+b.dataset.k)));
+    show('vList');
+  });
+
+  const clsText = (c) => (c ? 'CA-' + c : '');
+  const groupName = { easy: 'Easy', fair: 'Fair', big: 'Big ask' };
+  const pill = (g) => `<span class="pill g-${g}">${groupName[g]}</span>`;
+
+  // ----- detail -----
+  function cellClass(ts, i) {
+    if (!ts.length) return 'c-off';
+    const k = E.kd(S, ts[0], i);
+    if (ts.length > 1 && ts.includes('RIH Night')) return 'c-call';
+    return { reg: 'c-reg', rot: 'c-reg', late: 'c-wkd', wkdlate: 'c-wkd', wkd: 'c-wkd', admin: 'c-wkd', poc: 'c-wkd', call: 'c-call', night: 'c-call', post: 'c-post', postlate: 'c-post', off: 'c-away' }[k] || 'c-away';
+  }
+  function short(ts, i) {
+    if (!ts.length) return '–';
+    return ts.map((t) => t.replace('Resident - Working', 'Reg').replace('W&I - Working.', 'W&I Reg').replace(/^Post .*/, 'Post').replace('WE Daytime', 'WE Day').replace('Administrator RIH', 'Admin').replace(/Late (\d)/, 'L$1').replace('Night Float', 'NF')).join(' + ');
+  }
+  function strip(table, r, which, showHead) {
+    const lo = Math.max(0, r.days[0] - 2), hi = Math.min(S.dates.length - 1, r.days[r.days.length - 1] + 2);
+    let h = '';
+    if (showHead) { h += '<tr><th></th>'; for (let i = lo; i <= hi; i++) { const f = E.fmt(S.dates[i]).split(' '); h += `<th>${f[0]}<b>${f[1]}</b></th>`; } h += '</tr>'; }
+    for (const [label, days] of [['You', r[which].you], [r.name, r[which].them]]) {
+      h += `<tr><td class="nm">${esc(label)}</td>`;
+      for (let i = lo; i <= hi; i++) h += `<td class="${cellClass(days[i], i)}${r.days.includes(i) ? ' move' : ''}">${esc(short(days[i], i))}</td>`;
+      h += '</tr>';
+    }
+    table.innerHTML = h;
+  }
+  function deltaText(r) {
+    const d = r.delta;
+    // No point numbers on app screens: they're adapted from the program's points (Friday and order tweaks), so they don't match the official schedule and would confuse people.
+    if (d < 0) return 'Better for them';
+    if (d === 0) return 'An even trade';
+    return r.group === 'big' ? 'A real favor for them' : 'A little worse for them';
+  }
+  function openDetail(k) {
+    cur = k; const r = results[k];
+    $('detPos').textContent = (k + 1) + ' of ' + results.length;
+    $('detName').textContent = r.name;
+    $('detPill').className = 'pill g-' + r.group; $('detPill').textContent = groupName[r.group];
+    $('detSub').textContent = [clsText(r.cls), deltaText(r)].filter(Boolean).join(' · ');
+    strip($('stripBefore'), r, 'before', true);
+    strip($('stripAfter'), r, 'after', true);
+    $('detHeads').innerHTML = r.notes.length ? '<div class="sec">Heads up</div><div class="chips">' + r.notes.map((n) => `<span class="chip${n.bad ? ' bad' : ''}">${esc(n.text)}</span>`).join('') + '</div>' : '';
+    const real = (xs, days) => xs.filter((x) => !days[x.i].every((t) => ['reg', 'rot'].includes(E.kd(S, t, x.i))));
+    const list = (xs) => xs.length ? xs.map((x) => esc(x.text + ' ' + x.date)).join(', ') : 'nothing extra (regular days)';
+    $('detWords').innerHTML = `<div><span class="muted">${esc(r.name)} takes:</span> ${list(real(r.theyTake, r.after.them))}</div><div><span class="muted">You take:</span> ${list(real(r.youTake, r.after.you))}</div>`;
+    $('detPay').innerHTML = r.payback && r.payback.length ? '<div class="sec">Pay back</div><div class="soft small">Take their <b>' + esc(r.payback[0].label) + '</b>' + (r.payback[1] ? '<div class="tiny muted" style="margin-top:4px">Or their ' + esc(r.payback[1].label) + '</div>' : '') + '</div>' : '';
+    $('firstName').value = '';
+    $('swapText').value = swapText(r, ''); requestAnimationFrame(fitText);
+    $('prev').textContent = k > 0 ? '‹ ' + results[k - 1].name : '';
+    $('next').textContent = k < results.length - 1 ? results[k + 1].name + ' ›' : '';
+    show('vDetail');
+  }
+  const fitText = () => { const t = $('swapText'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+  function swapText(r, first) {
+    const hi = first ? `Hey ${first}!` : 'Hey!';
+    const mine = r.theyTake.map((x) => x.text.replace(/^Post .*/, 'post') + ' ' + x.date.split(' ')[1]).filter((x) => !/^post /.test(x) && !/^(Resident - Working|W&I - Working\.)/.test(x));
+    const theirs = r.youTake.filter((y) => !y.ts.every((t) => ['reg', 'rot', 'post', 'postlate'].includes(E.kd(S, t, y.i)))).map((y) => y.text + ' ' + y.date.split(' ')[1]);
+    const myPart = mine.length ? mine.join(' + ') : 'shift';
+    if (theirs.length && !mine.length) return `${hi} Would you want to swap? I'd take your ${theirs.join(' + ')} and you'd get my regular day.`;
+    if (theirs.length) return `${hi} Would you want to swap? You'd take my ${myPart} and I'd take your ${theirs.join(' + ')}.`;
+    const pay = r.payback && r.payback.length ? `, e.g. your ${r.payback[0].label.replace(/ \+ post.*$/, '').replace(/ (Mon|Tue|Wed|Thu|Fri|Sat|Sun) /, ' ')}` : '';
+    return `${hi} Any chance you could take my ${myPart}? Happy to take one back for you${pay}, or one in the next schedule.`;
+  }
+  $('firstName').addEventListener('input', () => { $('swapText').value = swapText(results[cur], $('firstName').value.trim()); fitText(); });
+  $('swapText').addEventListener('input', fitText);
+  $('copyText').addEventListener('click', async () => {
+    const txt = $('swapText').value;
+    try { await navigator.clipboard.writeText(txt); $('copyText').textContent = 'Copied'; }
+    catch (e) { $('swapText').select(); document.execCommand('copy'); $('copyText').textContent = 'Copied'; }
+    setTimeout(() => ($('copyText').textContent = 'Copy text'), 1500);
+  });
+  $('prev').addEventListener('click', () => cur > 0 && openDetail(cur - 1));
+  $('next').addEventListener('click', () => cur < results.length - 1 && openDetail(cur + 1));
+  $('backList').addEventListener('click', () => show('vList'));
+  $('backChoose').addEventListener('click', () => show('vChoose'));
+
+  // ----- POC list -----
+  function renderPoc() {
+    const list = store.get('pocList', []);
+    $('pocAdd').innerHTML = (S ? S.people : []).filter((p) => !list.includes(p.name)).map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+    $('pocItems').innerHTML = list.length ? list.map((n) => `<div class="poc-item"><span>${esc(n)}</span><button class="link" data-n="${esc(n)}">Remove</button></div>`).join('') : '<p class="small muted">No one added yet.</p>';
+    $('pocItems').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { store.set('pocList', store.get('pocList', []).filter((x) => x !== b.dataset.n)); renderPoc(); }));
+  }
+  $('pocAddBtn').addEventListener('click', () => { const v = $('pocAdd').value; if (!v) return; const l = store.get('pocList', []); l.push(v); store.set('pocList', l); renderPoc(); });
+
+  // ----- classes -----
+  function renderClasses() {
+    if (!S) { $('classItems').innerHTML = '<p class="small muted">Load a schedule first.</p>'; return; }
+    $('classItems').innerHTML = S.people.map((p, k) => `<div class="poc-item"><span>${esc(p.name)}</span><select data-k="${k}" style="width:auto">${[3, 2, 1, 0].map((c) => `<option value="${c}"${p.cls === c ? ' selected' : ''}>${c ? 'CA-' + c : 'Unknown'}</option>`).join('')}</select></div>`).join('');
+    $('classItems').querySelectorAll('select').forEach((s) => s.addEventListener('change', () => { const p = S.people[+s.dataset.k]; p.cls = +s.value; const f = store.get('classFixes', {}); f[p.name] = p.cls; store.set('classFixes', f); }));
+  }
+
+  // ----- self-test -----
+  function runTests() {
+    const res = window.SwapSelfTest.run();
+    const failed = res.filter((r) => !r.pass).length;
+    $('testOut').innerHTML = `<p class="${failed ? 'fail' : 'ok'}">${failed ? failed + ' of ' + res.length + ' checks failed' : 'All ' + res.length + ' checks passed'}</p>` + res.map((r) => `<div class="${r.pass ? 'ok' : 'fail'}">${r.pass ? '✓' : '✗'} ${esc(r.name)}</div>`).join('');
+  }
+
+  // ----- footer -----
+  $('goPoc').addEventListener('click', () => { lastView = currentView(); renderPoc(); show('vPoc'); });
+  $('goClasses').addEventListener('click', () => { lastView = currentView(); renderClasses(); show('vClasses'); });
+  $('goTest').addEventListener('click', () => { lastView = currentView(); runTests(); show('vTest'); });
+  $('newFile').addEventListener('click', () => show('vLoad'));
+  $('forget').addEventListener('click', () => { store.clear(); S = null; location.reload(); });
+  ['backFromPoc', 'backFromClasses', 'backFromTest'].forEach((id) => $(id).addEventListener('click', () => show(S ? (lastView === 'vLoad' ? 'vChoose' : lastView) : 'vLoad')));
+  function currentView() { return views.find((v) => !$(v).classList.contains('hidden')) || 'vChoose'; }
+
+  // ----- sample schedule (made-up names) -----
+  function sampleSchedule() {
+    const names = [['Abbott', 3], ['Brooks', 3], ['Chen', 3], ['Diaz', 3], ['Evans', 3], ['Foster', 2], ['Garcia', 2], ['Hughes', 2], ['Ito', 2], ['Jones', 2], ['Kaur', 1], ['Lopez', 1], ['Moore', 1], ['Nguyen', 1], ['Ortiz', 1]];
+    const start = new Date(Date.UTC(2027, 0, 4)); const n = 28;
+    const dates = Array.from({ length: n }, (_, i) => new Date(start.getTime() + i * 86400000));
+    const people = names.map(([name, cls]) => ({ name, cls, days: dates.map((d) => (d.getUTCDay() % 6 === 0 ? [] : ['Resident - Working'])) }));
+    const put = (p, i, ts) => { people[p].days[i] = ts; };
+    const lates = ['RIH Late 1', 'RIH Late 2', 'Miriam Late 1', 'Miriam Late 2'];
+    dates.forEach((d, i) => {
+      const w = d.getUTCDay();
+      if (w >= 1 && w <= 4) lates.forEach((l, j) => { const p = (i * 3 + j) % 15; if (people[p].days[i][0] === 'Resident - Working' && people[p].days[i + 1] && people[p].days[i + 1][0] === 'Resident - Working') { put(p, i, [l]); put(p, i + 1, ['Post ' + l]); } });
+      if (w >= 1 && w <= 5) { const p = (i * 7 + 2) % 10; if (people[p].days[i][0] === 'Resident - Working' && people[p].days[i + 1]) { put(p, i, ['RIH Call']); put(p, i + 1, ['Post RIH Call']); } }
+      if (w === 6) { const p = (i * 5) % 15; put(p, i, ['WE Daytime']); }
+      if (w === 3) { put((i + 4) % 5, i, ['RIH POC']); }
+    });
+    for (let i = 0; i < 5; i++) people[14].days[i] = ['Vacation'];
+    return { dates, people, warnings: ['This is a made-up sample. Load your own QGenda export to see real swaps.'], printed: null, weekendLike: dates.map((d) => d.getUTCDay() % 6 === 0) };
+  }
+
+  // ----- start -----
+  const saved = store.get('schedule', null);
+  if (saved) { try { useSchedule(revive(saved), false); } catch (e) { show('vLoad'); } } else show('vLoad');
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
+

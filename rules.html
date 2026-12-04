@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2F6B2F">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Swap finder: how it decides</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--bg:#FAFCF7;--panel:#FFFFFF;--soft:#EEF4E8;--line:#D4DFCB;--text:#1A2716;--muted:#4D5E47;--accent:#2F6B2F;
+    --good:#CFEBD5;--goodT:#1F5130;--warn:#F9E6B3;--warnT:#6B4A06;--bad:#F8D6CC;--badT:#7A2410}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:20px 16px 56px}
+  a{color:var(--accent)}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .logo{width:40px;height:40px;border-radius:10px;background:var(--accent);display:grid;place-items:center;flex:none}
+  h1{font-size:26px;line-height:1.15;margin:0}
+  h2{font-size:19px;margin:28px 0 8px}
+  p{margin:8px 0}
+  .lead{color:var(--muted);margin:4px 0 16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0}
+  ul{margin:6px 0;padding-left:20px} li{margin:5px 0}
+  .pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:14px;font-weight:600}
+  .easy{background:var(--good);color:var(--goodT)} .fair{background:var(--warn);color:var(--warnT)} .big{background:var(--bad);color:var(--badT)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:600;color:var(--muted);font-size:13px}
+  td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <p><a href="./">‹ Back to the app</a></p>
+  <header>
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 100 100" fill="none" stroke="#FAFCF7" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M18 34h60l-16-16"/><path d="M82 66H22l16 16"/></svg></div>
+    <h1>How the swap finder decides</h1>
+  </header>
+  <p class="lead">The rules behind every result, in plain words. It only reads the QGenda export you load. It never changes QGenda, never sends messages, and the schedule stays on your phone.</p>
+
+  <h2>How a swap works</h2>
+  <div class="card">
+    <ul>
+      <li>Two people trade <b>everything</b> on a set of days.</li>
+      <li>Shifts travel with their post days: a late with its post late, a call or night with its post call. The days grow until every block is whole (up to 6 days).</li>
+      <li>You pick a day and a goal: make it <b>a regular day</b> (or <b>a free day</b> on weekends and holidays), <b>a post call day</b>, <b>a post late day</b>, or <b>give away a POC</b>.</li>
+      <li>It shows the best swap per person. One-to-one swaps only.</li>
+    </ul>
+  </div>
+
+  <h2>Never allowed</h2>
+  <div class="card">
+    <ul>
+      <li><b>Working on a post call day</b>, for either person.</li>
+      <li>Leaving a call, night or late without its post day, or leaving a post day without its shift. (A swap can't make this worse than the schedule already is.)</li>
+      <li><b>Night runs:</b> only the last night of a run can move, and only to someone who is free that day.</li>
+      <li>Anyone on Vacation, Sick, Off Service, Res - LOA, Resident - Off, Float, Academic or a Wait List that day.</li>
+      <li><b>Res - No Call:</b> only a post day may land on it, never a working shift. It's flagged red: "may have plans".</li>
+      <li>Any shift name the app doesn't know: that person counts as busy that day, so a new shift type never gives a wrong name.</li>
+    </ul>
+  </div>
+
+  <h2>Who can take what</h2>
+  <div class="card">
+    <ul>
+      <li><b>W&amp;I Call / Night / Night Float:</b> no CA-1s before January. From January, CA-1s show with "only if they've done W&amp;I". CA-2s show that note until June.</li>
+      <li><b>RIH Call / Night:</b> CA-1s show with "CA-1s rarely take call before November" until then. Never two CA-1s on the same call.</li>
+      <li><b>CA-1 limits:</b> no swap may leave 4 or more CA-1s on lates at the same site on one day (RIH and Miriam counted separately), or 4 or more CA-1s on WE Daytime.</li>
+      <li><b>Admin shifts</b> (Administrator RIH, W&amp;I Admin Night Float): CA-3s only.</li>
+      <li><b>POC:</b> only to people with a POC on the loaded schedule, or on your own POC list. Only traded against a regular weekday.</li>
+      <li><b>W&amp;I rotation days</b> (W&amp;I - Working.) only move between people on W&amp;I rotation.</li>
+      <li>Class year comes from the export's order (CA-3s, then CA-2s, then CA-1s). It can be fixed under <b>Classes</b>.</li>
+    </ul>
+  </div>
+
+  <h2>Easy, Fair, Big ask</h2>
+  <div class="card">
+    <p>Each shift has a point value (higher = worse). The label is how much worse the swap is <b>for the other person</b>: points of what they take minus points of what they give you.</p>
+    <p><span class="pill easy">Easy</span> 0 or better for them &nbsp; <span class="pill fair">Fair</span> up to +2 &nbsp; <span class="pill big">Big ask</span> more than +2</p>
+    <p class="small">Big asks also suggest a payback: one of their later lates or calls you're free to take, closest in points.</p>
+  </div>
+
+  <h2>Points</h2>
+  <div class="card">
+    <table>
+      <tr><th>Shift</th><th style="text-align:right">Weekday</th><th style="text-align:right">Fri / day before holiday</th><th style="text-align:right">Sat</th><th style="text-align:right">Sun / holiday</th></tr>
+      <tr><td>RIH Call</td><td class="n">6</td><td class="n">7</td><td class="n">–</td><td class="n">–</td></tr>
+      <tr><td>W&amp;I Call</td><td class="n">7</td><td class="n">8</td><td class="n">–</td><td class="n">–</td></tr>
+      <tr><td>Night (RIH or W&amp;I)</td><td class="n">5</td><td class="n">6</td><td class="n">9</td><td class="n">4.5</td></tr>
+      <tr><td>Late 1</td><td class="n">4</td><td class="n">4.8</td><td class="n">–</td><td class="n">–</td></tr>
+      <tr><td>Late 2</td><td class="n">3.5</td><td class="n">4.2</td><td class="n">–</td><td class="n">–</td></tr>
+      <tr><td>Late 3</td><td class="n">3.25</td><td class="n">3.9</td><td class="n">–</td><td class="n">–</td></tr>
+      <tr><td>Late 4</td><td class="n">3</td><td class="n">3.6</td><td class="n">–</td><td class="n">–</td></tr>
+      <tr><td>Miriam weekend Late 1</td><td class="n">–</td><td class="n">–</td><td class="n">5</td><td class="n">3.5</td></tr>
+      <tr><td>Miriam weekend Late 2</td><td class="n">–</td><td class="n">–</td><td class="n">3</td><td class="n">2</td></tr>
+      <tr><td>WE Daytime / W&amp;I Daytime / Admin</td><td class="n">–</td><td class="n">–</td><td class="n">4</td><td class="n">4</td></tr>
+      <tr><td>24-hr (WE Daytime + RIH Night)</td><td class="n">–</td><td class="n">–</td><td class="n">12</td><td class="n">9</td></tr>
+      <tr><td>POC (a perk)</td><td class="n">−1</td><td class="n">−1</td><td class="n">–</td><td class="n">–</td></tr>
+      <tr><td>Regular, post days, off</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+    </table>
+    <p class="small">Based on the program's 2026–27 point values, with the order within a day from residents (Late 1 worst, Late 4 best; W&amp;I call worse than RIH). No weekday call is worth more than about 2 lates. Calls are weekdays only; weekends use day and night shifts. A Friday call counts a bit more than a weekday call because the post call day lands on Saturday, but less than a Saturday night, which takes your Sunday. Friday lates count a bit more than Mon–Thu lates because there's no post late day after them. Weekend lates also have no post late. A weekday where nobody is "Resident - Working" counts as a holiday, and the day before a holiday counts like a Friday. Rare cases not in the table: Late 3 or 4 on a weekend or holiday counts 4, a call on a holiday counts 9 (RIH) or 10.5 (W&amp;I), and Administrator RIH on a weekday counts 4.</p>
+  </div>
+
+  <h2>Heads-up notes</h2>
+  <div class="card">
+    <ul>
+      <li>They'd have another call within 3 days.</li>
+      <li>They'd work the Sunday right after a Friday or Saturday call.</li>
+      <li>You'd pick up one of their extra shifts ("You take their …").</li>
+      <li>Class notes (W&amp;I, CA-1 call) and Res - No Call plans.</li>
+    </ul>
+  </div>
+
+  <h2>Good to know</h2>
+  <div class="card">
+    <ul>
+      <li>Swaps still waiting for approval in QGenda aren't in the export.</li>
+      <li>Export a fresh file before asking anyone: the app warns when yours is over a week old.</li>
+      <li>Once they agree, make the request in QGenda yourself.</li>
+    </ul>
+  </div>
+  <p class="small">Something wrong or missing? Tell the chief residents.</p>
+</main>
+</body>
+</html>

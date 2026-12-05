@@ -62,7 +62,8 @@
   textarea{font:inherit;width:100%;min-height:96px;padding:10px;border-radius:12px;border:1px solid var(--line)}
   .nav{display:flex;justify-content:space-between;margin-top:14px}
   .hidden{display:none!important}
-  footer{margin-top:24px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:14px}
+  footer{margin-top:24px;font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+  footer .link,footer a{min-height:44px;display:inline-flex;align-items:center}
   .ok{color:var(--goodT)} .fail{color:var(--badT);font-weight:600}
   .poc-item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 </style>
@@ -80,6 +81,7 @@
       <h2>Get your schedule from QGenda</h2>
       <ol class="steps">
         <li>Open <b>app.qgenda.com</b> in your browser and log in (the website, not the QGenda app).</li>
+        <li>QGenda's site is hard to use on a phone, so switch to the desktop version first.<br><span class="small"><b>iPhone (Safari):</b> tap the page icon (or <b>aA</b>) next to the address bar, tap <b>⋯</b> if you see it, then <b>Request Desktop Website</b>.<br><b>iPhone (Chrome):</b> tap <b>⋯</b>, then <b>Request Desktop Site</b>.<br><b>Android (Chrome):</b> tap <b>⋮</b> (top right), then tick <b>Desktop site</b>.</span></li>
         <li>Tap the <b>Schedule</b> tab, then <b>Reports</b> (top right).</li>
         <li>Report type: <b>Grid By Staff</b>. Format: <b>Excel</b>.</li>
         <li>Start date: today. End date: as far as the schedule is published.</li>
@@ -138,7 +140,7 @@
     <div class="sec">Swap text</div>
     <label class="f" for="firstName" style="margin-top:0">Their first name</label>
     <input id="firstName" type="text" placeholder="Sam" autocomplete="off">
-    <textarea id="swapText" style="margin-top:8px"></textarea>
+    <textarea id="swapText" style="margin-top:8px" aria-label="Swap text to send"></textarea>
     <button class="primary" id="copyText" style="margin-top:8px">Copy text</button>
     <p class="tiny muted">This app only reads the schedule. Once they agree, make the request in QGenda yourself.</p>
     <div class="nav"><button class="link" id="prev"></button><button class="link" id="next"></button></div>
@@ -149,6 +151,7 @@
     <div class="nav" style="margin:0 0 8px"><button class="link" id="backFromPoc">‹ Back</button><span></span></div>
     <h2>POC list</h2>
     <p class="small muted">Add people you know can take POC shifts. Anyone with a POC on the loaded schedule already counts. This list is saved on this phone only.</p>
+    <label class="f" for="pocAdd" style="margin-top:0">Person to add</label>
     <select id="pocAdd"></select>
     <button class="wide" id="pocAddBtn" style="margin-top:8px">Add to POC list</button>
     <div id="pocItems" style="margin-top:12px"></div>
@@ -871,7 +874,12 @@ const CONFIG = {
 
   // ----- schedule save/restore (this phone only) -----
   function serialize(s) { return { dates: s.dates.map((d) => E.iso(d)), people: s.people.map((p) => ({ name: p.name, cls: p.cls, days: p.days })), warnings: s.warnings, printed: s.printed ? E.iso(s.printed) : null, weekendLike: s.weekendLike }; }
-  function revive(o) { return { dates: o.dates.map((d) => new Date(d + 'T00:00:00Z')), people: o.people, warnings: o.warnings || [], printed: o.printed ? new Date(o.printed + 'T00:00:00Z') : null, weekendLike: o.weekendLike }; }
+  function revive(o) {
+    const n = o && Array.isArray(o.dates) ? o.dates.length : 0;
+    const okShape = n > 0 && Array.isArray(o.people) && o.people.length && Array.isArray(o.weekendLike) && o.weekendLike.length === n &&
+      o.people.every((p) => p && typeof p.name === 'string' && Array.isArray(p.days) && p.days.length === n && p.days.every(Array.isArray));
+    if (!okShape) throw new Error('saved schedule is damaged');
+    return { dates: o.dates.map((d) => new Date(d + 'T00:00:00Z')), people: o.people, warnings: o.warnings || [], printed: o.printed ? new Date(o.printed + 'T00:00:00Z') : null, weekendLike: o.weekendLike }; }
   function applyClassFixes() { const fixes = store.get('classFixes', {}); S.people.forEach((p) => { if (fixes[p.name] !== undefined) p.cls = fixes[p.name]; }); }
 
   function useSchedule(s, save) {
@@ -884,9 +892,10 @@ const CONFIG = {
     const saved = store.get('me', '');
     if (S.people.some((p) => p.name === saved)) me.value = saved;
     const day = $('day');
-    day.min = E.iso(S.dates[0]); day.max = E.iso(S.dates[S.dates.length - 1]);
     const today = new Date(); const todayIso = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())).toISOString().slice(0, 10);
-    if (!day.value || day.value < day.min || day.value > day.max) day.value = todayIso >= day.min && todayIso <= day.max ? todayIso : day.min;
+    day.min = E.iso(S.dates[0]); day.max = E.iso(S.dates[S.dates.length - 1]);
+    if (todayIso > day.min && todayIso <= day.max) day.min = todayIso; // days already over can't be swapped
+    if (!day.value || day.value < day.min || day.value > day.max) day.value = day.min;
     const warns = S.warnings.slice();
     if (S.printed) { const age = Math.floor((Date.now() - S.printed.getTime()) / 86400000); if (age > CONFIG.staleDays) warns.unshift(`This file was exported ${age} days ago. QGenda changes daily, so export a fresh one before asking anyone.`); }
     $('warnBox').innerHTML = warns.map((w) => `<div class="chip" style="display:block;margin-bottom:8px">${esc(w)}</div>`).join('');
@@ -927,10 +936,10 @@ const CONFIG = {
   $('find').addEventListener('click', () => {
     $('chooseErr').textContent = '';
     if (!person()) { $('chooseErr').textContent = 'Pick your name first.'; return; }
-    if (dayIndex() < 0) { $('chooseErr').textContent = 'Pick a day inside the loaded schedule.'; return; }
+    if (dayIndex() < 0 || $('day').value < $('day').min) { $('chooseErr').textContent = 'Pick a day from today to the end of the loaded schedule.'; return; }
     let res;
     try { res = E.findSwaps(S, $('me').value, $('day').value, goal, { pocList: store.get('pocList', []) }); }
-    catch (err) { $('chooseErr').textContent = err.message; return; }
+    catch (err) { $('chooseErr').textContent = err instanceof TypeError ? 'Something in the saved schedule looks wrong. Load a fresh file from QGenda.' : err.message; return; }
     results = res.results;
     const i = dayIndex();
     $('listTitle').textContent = E.fmt(S.dates[i]) + ' → ' + E.goalText(S, goal, i);
@@ -996,12 +1005,12 @@ const CONFIG = {
   const fitText = () => { const t = $('swapText'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
   function swapText(r, first) {
     const hi = first ? `Hey ${first}!` : 'Hey!';
-    const mine = r.theyTake.map((x) => x.text.replace(/^Post .*/, 'post') + ' ' + x.date.split(' ')[1]).filter((x) => !/^post /.test(x) && !/^(Resident - Working|W&I - Working\.)/.test(x));
-    const theirs = r.youTake.filter((y) => !y.ts.every((t) => ['reg', 'rot', 'post', 'postlate'].includes(E.kd(S, t, y.i)))).map((y) => y.text + ' ' + y.date.split(' ')[1]);
+    const mine = r.theyTake.map((x) => x.text.replace(/^Post .*/, 'post') + ' on ' + x.date.split(' ')[1]).filter((x) => !/^post /.test(x) && !/^(Resident - Working|W&I - Working\.)/.test(x));
+    const theirs = r.youTake.filter((y) => !y.ts.every((t) => ['reg', 'rot', 'post', 'postlate'].includes(E.kd(S, t, y.i)))).map((y) => y.text + ' on ' + y.date.split(' ')[1]);
     const myPart = mine.length ? mine.join(' + ') : 'shift';
     if (theirs.length && !mine.length) return `${hi} Would you want to swap? I'd take your ${theirs.join(' + ')} and you'd get my regular day.`;
     if (theirs.length) return `${hi} Would you want to swap? You'd take my ${myPart} and I'd take your ${theirs.join(' + ')}.`;
-    const pay = r.payback && r.payback.length ? `, e.g. your ${r.payback[0].label.replace(/ \+ post.*$/, '').replace(/ (Mon|Tue|Wed|Thu|Fri|Sat|Sun) /, ' ')}` : '';
+    const pay = r.payback && r.payback.length ? `, e.g. your ${r.payback[0].label.replace(/ \+ post.*$/, '').replace(/ (Mon|Tue|Wed|Thu|Fri|Sat|Sun) /, ' on ')}` : '';
     return `${hi} Any chance you could take my ${myPart}? Happy to take one back for you${pay}, or one in the next schedule.`;
   }
   $('firstName').addEventListener('input', () => { $('swapText').value = swapText(results[cur], $('firstName').value.trim()); fitText(); });
@@ -1009,8 +1018,8 @@ const CONFIG = {
   $('copyText').addEventListener('click', async () => {
     const txt = $('swapText').value;
     try { await navigator.clipboard.writeText(txt); $('copyText').textContent = 'Copied'; }
-    catch (e) { $('swapText').select(); document.execCommand('copy'); $('copyText').textContent = 'Copied'; }
-    setTimeout(() => ($('copyText').textContent = 'Copy text'), 1500);
+    catch (e) { $('swapText').select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e2) { /* old browser */ } $('copyText').textContent = ok ? 'Copied' : "Couldn't copy: select the text and copy it"; }
+    setTimeout(() => ($('copyText').textContent = 'Copy text'), 2500);
   });
   $('prev').addEventListener('click', () => cur > 0 && openDetail(cur - 1));
   $('next').addEventListener('click', () => cur < results.length - 1 && openDetail(cur + 1));
@@ -1020,11 +1029,12 @@ const CONFIG = {
   // ----- POC list -----
   function renderPoc() {
     const list = store.get('pocList', []);
-    $('pocAdd').innerHTML = (S ? S.people : []).filter((p) => !list.includes(p.name)).map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+    $('pocAdd').innerHTML = '<option value="">Pick someone</option>' + (S ? S.people : []).filter((p) => !list.includes(p.name)).map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
     $('pocItems').innerHTML = list.length ? list.map((n) => `<div class="poc-item"><span>${esc(n)}</span><button class="link" data-n="${esc(n)}">Remove</button></div>`).join('') : '<p class="small muted">No one added yet.</p>';
     $('pocItems').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { store.set('pocList', store.get('pocList', []).filter((x) => x !== b.dataset.n)); renderPoc(); }));
   }
-  $('pocAddBtn').addEventListener('click', () => { const v = $('pocAdd').value; if (!v) return; const l = store.get('pocList', []); l.push(v); store.set('pocList', l); renderPoc(); });
+  // The picker resets to "Pick someone" after each add, so a double tap can't add a second person.
+  $('pocAddBtn').addEventListener('click', () => { const v = $('pocAdd').value; if (!v) return; const l = store.get('pocList', []); if (!l.includes(v)) l.push(v); store.set('pocList', l); renderPoc(); });
 
   // ----- classes -----
   function renderClasses() {
@@ -1045,7 +1055,17 @@ const CONFIG = {
   $('goClasses').addEventListener('click', () => { lastView = currentView(); renderClasses(); show('vClasses'); });
   $('goTest').addEventListener('click', () => { lastView = currentView(); runTests(); show('vTest'); });
   $('newFile').addEventListener('click', () => show('vLoad'));
-  $('forget').addEventListener('click', () => { store.clear(); S = null; location.reload(); });
+  // Two taps to forget: the first only asks, and the ask times out.
+  let forgetArmed = null;
+  $('forget').addEventListener('click', () => {
+    const b = $('forget');
+    if (!forgetArmed) {
+      b.textContent = 'Tap again to delete your schedule, POC list and class fixes';
+      forgetArmed = setTimeout(() => { forgetArmed = null; b.textContent = 'Forget everything on this phone'; }, 4000);
+      return;
+    }
+    store.clear(); S = null; location.reload();
+  });
   ['backFromPoc', 'backFromClasses', 'backFromTest'].forEach((id) => $(id).addEventListener('click', () => show(S ? (lastView === 'vLoad' ? 'vChoose' : lastView) : 'vLoad')));
   function currentView() { return views.find((v) => !$(v).classList.contains('hidden')) || 'vChoose'; }
 
@@ -1070,7 +1090,10 @@ const CONFIG = {
 
   // ----- start -----
   const saved = store.get('schedule', null);
-  if (saved) { try { useSchedule(revive(saved), false); } catch (e) { show('vLoad'); } } else show('vLoad');
+  if (saved) {
+    try { useSchedule(revive(saved), false); }
+    catch (e) { S = null; store.set('schedule', null); $('loadErr').textContent = "Your saved schedule couldn't be read. Load a fresh file from QGenda."; show('vLoad'); }
+  } else show('vLoad');
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>

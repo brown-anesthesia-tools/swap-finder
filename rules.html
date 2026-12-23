@@ -56,6 +56,8 @@
       <li><b>Working on a post call day</b>, for either person.</li>
       <li>Leaving a call, night or late without its post day, or leaving a post day without its shift. (A swap can't make this worse than the schedule already is.)</li>
       <li><b>Night runs:</b> only the last night of a run can move, and only to someone who is free that day.</li>
+      <li><b>Blank night float days:</b> if QGenda shows a night float's post day but leaves nights before it blank, up to 7 blank days before it count as busy. That can include a real day off. It only works if the post day is in your file.</li>
+      <li><b>First and last day of your file:</b> a night on the first day, or a call, night or Mon&ndash;Thu late on the last day, never moves, because the app can't see the days around it.</li>
       <li>Anyone on Vacation, Sick, Off Service, Res - LOA, Resident - Off, Float, Academic or a Wait List that day.</li>
       <li><b>Res - No Call:</b> only a post day may land on it, never a working shift. It's flagged red: "may have plans".</li>
       <li>Any shift name the app doesn't know: that person counts as busy that day, so a new shift type never gives a wrong name.</li>
@@ -68,7 +70,8 @@
       <li><b>W&amp;I Call / Night / Night Float:</b> no CA-1s before January. From January, CA-1s show with "only if they've done W&amp;I". CA-2s show that note until June.</li>
       <li><b>RIH Call / Night:</b> CA-1s show with "CA-1s rarely take call before November" until then. Never two CA-1s on the same call.</li>
       <li><b>CA-1 limits:</b> no swap may leave 4 or more CA-1s on lates at the same site on one day (RIH and Miriam counted separately), or 4 or more CA-1s on WE Daytime.</li>
-      <li><b>Admin shifts</b> (Administrator RIH, W&amp;I Admin Night Float): CA-3s only.</li>
+      <li><b>Administrator RIH:</b> CA-3s only.</li>
+      <li><b>W&amp;I Admin Night Float</b> (10p&ndash;6a): CA-3s, or CA-2s with "only if they've done 2 months of W&amp;I". Never CA-1s. If someone's class is unknown, it says to set it. Otherwise it works like any night float.</li>
       <li><b>POC:</b> only to people with a POC on the loaded schedule, or on your own POC list. Only traded against a regular weekday.</li>
       <li><b>W&amp;I rotation days</b> (W&amp;I - Working.) only move between people on W&amp;I rotation.</li>
       <li>Class year comes from the export's order (CA-3s, then CA-2s, then CA-1s). It can be fixed under <b>Classes</b>.</li>
@@ -95,7 +98,7 @@
       <tr><td>Late 4</td><td class="n">3</td><td class="n">3.6</td><td class="n">–</td><td class="n">–</td></tr>
       <tr><td>Miriam weekend Late 1</td><td class="n">–</td><td class="n">–</td><td class="n">5</td><td class="n">3.5</td></tr>
       <tr><td>Miriam weekend Late 2</td><td class="n">–</td><td class="n">–</td><td class="n">3</td><td class="n">2</td></tr>
-      <tr><td>WE Daytime / W&amp;I Daytime / Admin</td><td class="n">–</td><td class="n">–</td><td class="n">4</td><td class="n">4</td></tr>
+      <tr><td>WE Daytime / W&amp;I Daytime / Administrator RIH</td><td class="n">–</td><td class="n">–</td><td class="n">4</td><td class="n">4</td></tr>
       <tr><td>24-hr (WE Daytime + RIH Night)</td><td class="n">–</td><td class="n">–</td><td class="n">12</td><td class="n">9</td></tr>
       <tr><td>POC (a perk)</td><td class="n">−1</td><td class="n">−1</td><td class="n">–</td><td class="n">–</td></tr>
       <tr><td>Regular, post days, off</td><td class="n">0</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
@@ -106,7 +109,8 @@
   <h2>Heads-up notes</h2>
   <div class="card">
     <ul>
-      <li>They'd have another call within 3 days.</li>
+      <li>They'd have another call or night within 3 days.</li>
+      <li>QGenda shows nothing for them that weekday, so check they're really free.</li>
       <li>They'd work the Sunday right after a Friday or Saturday call.</li>
       <li>You'd pick up one of their extra shifts ("You take their …").</li>
       <li>Class notes (W&amp;I, CA-1 call) and Res - No Call plans.</li>

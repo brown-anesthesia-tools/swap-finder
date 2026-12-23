@@ -202,11 +202,17 @@ const CONFIG = {
     'W&I Night Float': ['Post W&I Night Float'],
     'W&I Admin Night Float.': ['Post W&I Night Float'],
   },
+  sameShift: { 'W&I Admin Night Float': 'W&I Admin Night Float.' }, // other spelling: QGenda's name
   latePattern: /^(RIH|Miriam) Late ([1-4])$/,
   postLatePattern: /^(Post (RIH|Miriam) Late [1-4]|Post Late)$/,
   weekendDay: ['WE Daytime', 'W&I Daytime'],
   poc: ['RIH POC', 'Paid On Call'],
-  admin: ['Administrator RIH', 'W&I Admin Night Float.'], // CA-3 only
+  admin: ['Administrator RIH'], // CA-3 only
+  adminNights: ['W&I Admin Night Float.'], // 10p-6a: CA-3s, or CA-2s who've done 2 months of W&I
+  // QGenda sometimes shows only the post day of a night float and leaves the nights blank.
+  // Those blank days are marked with this name and never swapped.
+  hiddenNightPost: ['Post W&I Night Float'],
+  hiddenNight: 'Night float (not shown in QGenda)',
   wiShifts: ['W&I Call', 'W&I Night', 'W&I Night Float'],  // "only if they've done W&I"
   rihCallShifts: ['RIH Call', 'RIH Night'],
   pain: {
@@ -337,7 +343,7 @@ const CONFIG = {
     if (C.weekendDay.includes(t)) return 'wkd';
     if (C.poc.includes(t)) return 'poc';
     if (C.admin.includes(t)) return 'admin';
-    if (C.off.includes(t) || C.offPatterns.some((r) => r.test(t))) return 'off';
+    if (t === C.hiddenNight || C.off.includes(t) || C.offPatterns.some((r) => r.test(t))) return 'off';
     if (C.noCall.includes(t)) return 'nocall';
     return 'unk';
   }
@@ -389,7 +395,7 @@ const CONFIG = {
     for (let i = 1; i < cols.length; i++) {
       if (cols[i].date - cols[i - 1].date !== DAYMS) throw new Error('The dates in this file have a gap. Export one continuous date range.');
     }
-    const people = [];
+    const people = [], warnings = [];
     let cur = null;
     for (let r = wdRow + 1; r < rows.length; r++) {
       const row = rows[r];
@@ -397,7 +403,7 @@ const CONFIG = {
       const name = (row[1] || '').trim();
       if (name) { cur = { name, days: cols.map(() => []) }; people.push(cur); }
       if (!cur) continue;
-      cols.forEach((col, i) => { const v = (row[col.c] || '').trim(); if (v) cur.days[i].push(v); });
+      cols.forEach((col, i) => { const v = (row[col.c] || '').trim(); if (v) cur.days[i].push(C.sameShift[v] || v); });
     }
     if (people.length < 10) throw new Error(paused + 'Too few residents found.');
     // Days past the published schedule are blank for everyone: drop them so they don't look like holidays.
@@ -409,13 +415,13 @@ const CONFIG = {
     const unknown = new Set();
     people.forEach((p) => p.days.forEach((ts) => ts.forEach((t) => { total++; if (baseKind(t) === 'unk') unknown.add(t); else known++; })));
     if (total === 0 || known / total < 0.85) throw new Error(paused + 'Too many shift names it does not recognize.');
+    if (markHiddenNights(people)) warnings.push(HIDDEN_WARNING);
     // Classes: three alphabetical runs = CA-3, CA-2, CA-1.
     const runs = [[]];
     people.forEach((p, i) => {
       if (i > 0 && sortKey(p.name) < sortKey(people[i - 1].name)) runs.push([]);
       runs[runs.length - 1].push(p);
     });
-    const warnings = [];
     if (runs.length === 3) { runs[0].forEach((p) => (p.cls = 3)); runs[1].forEach((p) => (p.cls = 2)); runs[2].forEach((p) => (p.cls = 1)); }
     else { people.forEach((p) => (p.cls = 0)); warnings.push("Couldn't tell the classes apart. Set them under Classes, or CA-1 rules stay off."); }
     if (trimmed) warnings.push('The last ' + trimmed + ' day(s) in this file are blank for everyone (not published yet), so they were left out.');
@@ -429,12 +435,47 @@ const CONFIG = {
     return S;
   }
 
+  // A night float post day with blank days before it: the nights are missing from the export, not free.
+  const HIDDEN_WARNING = 'QGenda left some night float nights blank. Up to 7 blank days before a night float\'s post day are treated as busy, which may include real days off. In the last week of the file, check that people with blank days are really free.';
+  function markHiddenNights(people) {
+    const isFloat = (t) => (C.nights[t] || []).some((x) => C.hiddenNightPost.includes(x));
+    let n = 0;
+    for (const p of people) p.days.forEach((ts, i) => {
+      if (!ts.some((t) => C.hiddenNightPost.includes(t))) return;
+      // Blanks right before the post day are missing nights. So are blanks between nights that do show.
+      // Blanks before a run with no gaps are left alone: those are real days off.
+      let gap = false, maybe = [];
+      const mark = (j) => { p.days[j].push(C.hiddenNight); n++; };
+      for (let j = i - 1; j >= 0 && j >= i - 7; j--) {
+        const d = p.days[j];
+        if (d.length === 0) { if (gap || j === i - 1) { mark(j); gap = true; } else maybe.push(j); }
+        else if (d.includes(C.hiddenNight)) gap = true;
+        else if (d.some(isFloat)) { if (maybe.length) { maybe.forEach(mark); maybe = []; gap = true; } }
+        else break;
+      }
+    });
+    return n;
+  }
+  // Schedules saved by an older version of the app get the same fixes as a fresh file.
+  function repairSaved(people, warnings) {
+    people.forEach((p) => p.days.forEach((ts) => ts.forEach((t, k) => { if (C.sameShift[t]) ts[k] = C.sameShift[t]; })));
+    if (markHiddenNights(people) && !warnings.includes(HIDDEN_WARNING)) warnings.push(HIDDEN_WARNING);
+  }
+
   // ---------- blocks ----------
   const has = (days, i, pred) => i >= 0 && i < days.length && days[i].some(pred);
 
+  // Shifts at the edge of the file whose other half (post day, or earlier nights) we can't see.
+  // A Friday late has no post late, so it's fine on the last day.
+  function cutOff(S, days, i) {
+    const ks = days[i].map((t) => kd(S, t, i));
+    if (i === 0 && ks.some((k) => ['post', 'postlate', 'night'].includes(k))) return 'first';
+    if (i === days.length - 1 && ks.some((k) => k === 'call' || k === 'night' || (k === 'late' && dow(S.dates[i]) !== 5))) return 'last';
+    return null;
+  }
+
   function blockAt(S, days, i) {
-    // A post day on the first day of the file belongs to a shift we can't see, so it stays put.
-    if (i === 0 && days[0].some((t) => ['post', 'postlate'].includes(kd(S, t, 0)))) return null;
+    if (cutOff(S, days, i)) return null; // stays put
     const out = new Set([i]);
     for (const t of days[i]) {
       const k = kd(S, t, i);
@@ -442,9 +483,10 @@ const CONFIG = {
       if (k === 'late') { if (has(days, i + 1, (x) => kd(S, x, i + 1) === 'postlate')) out.add(i + 1); }
       else if (k === 'postlate') { if (has(days, i - 1, (x) => kd(S, x, i - 1) === 'late')) out.add(i - 1); }
       else if (k === 'call' || k === 'night') {
-        if (k === 'night' && has(days, i + 1, (x) => x === t)) return null; // only the last night of a run moves
+        if (k === 'night' && has(days, i + 1, (x) => x === t || x === C.hiddenNight)) return null; // only the last night of a run moves
         if (has(days, i + 1, (x) => postsOf(t).includes(x))) out.add(i + 1);
       } else if (k === 'post') {
+        if (has(days, i - 1, (x) => x === C.hiddenNight)) return null; // its nights are missing from the export
         const src = (days[i - 1] || []).find((x) => postsOf(x).includes(t));
         const inRun = src && C.nights[src] && has(days, i - 2, (x) => x === src);
         if (src && !inRun) out.add(i - 1);
@@ -477,13 +519,13 @@ const CONFIG = {
       for (const t of days[i]) {
         const k = kd(S, t, i);
         if ((k === 'call' || k === 'night') && i + 1 < days.length) {
-          const cont = k === 'night' && days[i + 1].includes(t);
+          const cont = k === 'night' && (days[i + 1].includes(t) || days[i + 1].includes(C.hiddenNight));
           // A free day after a night is as good as its post day (lets the last night of a run move).
           const freeAfterNight = k === 'night' && days[i + 1].length === 0;
           if (!cont && !freeAfterNight &&!days[i + 1].some((x) => postsOf(t).includes(x))) n++;
         }
         if (k === 'post') {
-          if (i > 0 && !days[i - 1].some((x) => postsOf(x).includes(t))) n++;
+          if (i > 0 && !days[i - 1].some((x) => postsOf(x).includes(t) || (x === C.hiddenNight && C.hiddenNightPost.includes(t)))) n++;
           if (days[i].some((x) => x !== t && kd(S, x, i) !== 'off')) n++;
         }
         if (k === 'late' && i + 1 < days.length && !S.weekendLike[i + 1] && !days[i + 1].some((x) => kd(S, x, i + 1) === 'postlate')) n++;
@@ -504,6 +546,11 @@ const CONFIG = {
     const k = kd(S, t, i);
     if (k === 'unk' || k === 'off') hard.push('cannot move');
     if (C.admin.includes(t)) { if (X.cls === 0) soft.push('admin shifts are CA-3 only'); else if (X.cls !== 3) hard.push('admin is CA-3 only'); }
+    if (C.adminNights.includes(t)) {
+      if (X.cls === 1) hard.push('no CA-1s on admin night float');
+      else if (X.cls === 2) soft.push('Only if ' + who + ' done 2 months of W&I');
+      else if (X.cls !== 3) soft.push("CA-3s, or CA-2s who've done 2 months of W&I. Set " + X.name + "'s class under Classes");
+    }
     if (C.wiShifts.includes(t)) {
       if (X.cls === 1) { if (acadMonth(d) < 6) hard.push('no CA-1s on W&I before January'); else soft.push('Only if ' + who + ' done W&I'); }
       if (X.cls === 2 && acadMonth(d) < 11) soft.push('Only if ' + who + ' done W&I');
@@ -576,6 +623,17 @@ const CONFIG = {
       if (uNo) { if (!onlyPostsOrFree(S, P.days[i], i)) return null; np[i] = []; nu[i] = P.days[i]; continue; }
       nu[i] = P.days[i]; np[i] = U.days[i];
     }
+    // Whoever still works the night before keeps the recovery day after it.
+    const works = (ts, i) => ts.some((t) => !['post', 'off', 'nocall'].includes(kd(S, t, i)));
+    for (const [was, now] of [[U.days, nu], [P.days, np]]) {
+      if (D.some((i) => i > 0 && !D.includes(i - 1) && was[i].some((t) => kd(S, t, i) === 'post') && works(now[i], i))) return null;
+      // No new work the day after a call or night, even if QGenda is missing the post day. (Night after night is a run.)
+      for (let i = Math.max(1, D[0]); i <= Math.min(now.length - 1, D[D.length - 1] + 1); i++) {
+        const tired = (days) => days[i - 1].some((t) => isCallish(S, t, i - 1)) && works(days[i], i) &&
+          !(days[i - 1].some((t) => kd(S, t, i - 1) === 'night') && days[i].every((t) => kd(S, t, i) === 'night'));
+        if (tired(now) && !tired(was)) return null;
+      }
+    }
     const lo = D[0] - 1, hi = D[D.length - 1] + 1;
     if (pairFailures(S, nu, lo, hi) > pairFailures(S, U.days, lo, hi)) return null;
     if (pairFailures(S, np, lo, hi) > pairFailures(S, P.days, lo, hi)) return null;
@@ -621,6 +679,7 @@ const CONFIG = {
       for (const x of np[i]) { const pr = receiveProblems(S, P, x, i, P.name + ' has', U); if (pr.hard.length) return null; pr.soft.forEach((s) => notes.push({ text: s, bad: false })); }
       for (const x of nu[i]) { const pr = receiveProblems(S, U, x, i, "you've", P); if (pr.hard.length) return null; pr.soft.forEach((s) => notes.push({ text: s, bad: false })); }
       if (onlyNoCall(S, P.days[i], i)) notes.push({ text: P.name + ' has ' + fmt(S.dates[i]) + ' off (Res - No Call), may have plans', bad: true });
+      if (!P.days[i].length && !S.weekendLike[i] && np[i].length) notes.push({ text: 'QGenda shows nothing for ' + P.name + ' on ' + fmt(S.dates[i]) + '. Check they\'re really free', bad: true });
       delta += painDay(S, np[i], i) - painDay(S, P.days[i], i);
       if (np[i].length) theyTake.push({ text: dayLabel(S, np[i], i), date: fmt(S.dates[i]), i });
       if (nu[i].length) youTake.push({ text: dayLabel(S, nu[i], i), date: fmt(S.dates[i]), i, ts: nu[i] });
@@ -630,8 +689,8 @@ const CONFIG = {
       if (!U.days[i].some((x) => isCallish(S, x, i))) return;
       for (let j = i - C.closeCallDays; j <= i + C.closeCallDays; j++) {
         if (j < 0 || j >= np.length || D.includes(j)) continue;
-        const c = np[j].find((x) => isCallish(S, x, j));
-        if (c) notes.push({ text: P.name + ' has ' + c + ' ' + fmt(S.dates[j]), bad: true });
+        const c = np[j].find((x) => isCallish(S, x, j) || x === C.hiddenNight);
+        if (c) notes.push({ text: P.name + ' has ' + (c === C.hiddenNight ? 'night float' : c) + ' ' + fmt(S.dates[j]), bad: true });
       }
     });
     // They work the Sunday right after a Fri/Sat call block.
@@ -691,7 +750,8 @@ const CONFIG = {
     if (goal === 'givepoc' && !ts.some((x) => kd(S, x, t) === 'poc')) return { message: "You don't have a POC on " + day + '.', results: [] };
     if (goal !== 'givepoc' && goalMet(S, goal, ts, t)) return { message: day + ' is already ' + goalText(S, goal, t) + '.', results: [] };
     if (ts.some((x) => ['off', 'unk'].includes(kd(S, x, t)))) return { message: day + ' is ' + ts.join(' + ') + ', which this app can\'t move.', results: [] };
-    if (t === 0 && ts.some((x) => ['post', 'postlate'].includes(kd(S, x, t)))) return { message: day + ' is the first day in this file, so the shift before it is missing. Export again starting 3 days earlier.', results: [] };
+    if (cutOff(S, U.days, t) === 'last') return { message: day + ' is the last day in this file, so the day after it is missing. Export again ending at least a week later.', results: [] };
+    if (cutOff(S, U.days, t) === 'first') return { message: day + ' is the first day in this file, so the shift before it is missing. Export again starting 3 days earlier.', results: [] };
     const seeds = [[t]];
     if (t > 0) seeds.push([t - 1, t], [t - 1]);
     const best = new Map();
@@ -723,7 +783,7 @@ const CONFIG = {
     return { postcall: 'a post call day', postlate: 'a post late day', givepoc: 'free of POC' }[goal];
   }
 
-  root.SwapEngine = { parseSchedule, findSwaps, baseKind, kd, fmt, iso, dayLabel, goalText, painDay };
+  root.SwapEngine = { parseSchedule, repairSaved, findSwaps, baseKind, kd, fmt, iso, dayLabel, goalText, painDay };
 })(window);
 </script>
 
@@ -839,6 +899,43 @@ const CONFIG = {
     ok('Last night of a run can move (to someone free that day)', find(res, 'Free'));
     res = E.findSwaps(S, 'RunWknd', '2026-12-19', 'regular');
     ok('A middle night of a run never moves', res.results.length === 0);
+    // W&I Admin Night Float: CA-3s, or CA-2s with 2 months of W&I. Last night only, like any night float.
+    const AN = 'W&I Admin Night Float.', AP = 'Post W&I Night Float';
+    const G = mk('2027-02-15', [`Adm|3|${R};${R};${AN};${AN};${AP};;`, `Three|3|${R};${R};${R};;${R};;`, `Two|2|${R};${R};${R};;${R};;`, `One|1|${R};${R};${R};;${R};;`, `Reg|3|${R};${R};${R};${R};${R};;`]);
+    res = E.findSwaps(G, 'Adm', '2027-02-19', 'regular');
+    ok('Admin night float can go to a CA-3', find(res, 'Three') && !find(res, 'Three').notes.some((n) => /2 months/.test(n.text)));
+    ok('Admin night float can go to a CA-2, "only if done 2 months of W&I"', find(res, 'Two') && find(res, 'Two').notes.some((n) => /2 months of W&I/.test(n.text)));
+    ok('Admin night float never goes to a CA-1', res.results.length > 0 && !find(res, 'One'));
+    ok('A middle night of admin night float never moves', E.findSwaps(G, 'Adm', '2027-02-17', 'regular').results.length === 0);
+    G.people[2].cls = 0;
+    ok('Unknown class: admin night float shows who may take it', find(E.findSwaps(G, 'Adm', '2027-02-19', 'regular'), 'Two').notes.some((n) => /CA-3s, or CA-2s/.test(n.text)));
+    ok('A blank weekday is flagged: check they\'re really free', find(res, 'Three').notes.some((n) => /shows nothing for Three on Thu/.test(n.text) && n.bad));
+    // Nights missing from the export (HN): the post day stays with them, and they count as nights nearby.
+    const HN = CONFIG.hiddenNight, NF = 'W&I Night Float';
+    const H = mk('2027-02-16', [`Hid|3|${R};${R};${HN};${HN};${AP};;`, `Vis|3|${R};${R};${R};${NF};${NF};${AP};`, `Call|3|RIH Call;Post RIH Call;${R};${R};${R};;`, `Reg|3|${R};${R};${R};${R};${R};;`]);
+    ok('The post day after missing nights never gets a new shift', !find(E.findSwaps(H, 'Vis', '2027-02-21', 'regular'), 'Hid') && !find(E.findSwaps(H, 'Vis', '2027-02-20', 'postcall'), 'Hid'));
+    res = E.findSwaps(H, 'Call', '2027-02-16', 'regular');
+    ok('Missing nights soon after a call: warned', find(res, 'Hid') && find(res, 'Hid').notes.some((n) => /has night float/.test(n.text) && n.bad));
+    // Overlapping runs: the last night can't land on someone's recovery day.
+    const V = mk('2027-02-15', [`Early|3|${NF};${NF};${NF};${AP};${R};;`, `Later|3|${R};${NF};${NF};${NF};${AP};;`, `Reg|3|${R};${R};${R};${R};${R};;`]);
+    ok('A night never lands on someone\'s recovery day', !find(E.findSwaps(V, 'Later', '2027-02-19', 'regular'), 'Early'));
+    // A Friday call whose post call day is missing from QGenda.
+    const Q = mk('2027-02-15', [`NoPost|3|${R};${R};${R};${R};RIH Call;;;${R}`, `Sat|3|${R};${R};${R};${R};${R};WE Daytime;;${R}`, `Reg|3|${R};${R};${R};${R};${R};;;${R}`]);
+    res = E.findSwaps(Q, 'Sat', '2027-02-20', 'regular');
+    ok('No work the day after a call, even if QGenda is missing the post call', find(res, 'Reg') && !find(res, 'NoPost'));
+    // Edges of the file.
+    const X = mk('2027-02-15', [`First|3|${NF};${AP};${R};${R}`, `Last|3|${R};${R};${R};RIH Call`, `Reg|3|${R};${R};${R};${R}`]);
+    ok('A night on the first day of the file never moves', E.findSwaps(X, 'First', '2027-02-16', 'regular').results.length === 0 && E.findSwaps(X, 'First', '2027-02-15', 'regular').results.length === 0);
+    res = E.findSwaps(X, 'Last', '2027-02-18', 'regular');
+    ok('A call on the last day of the file never moves, and says why', res.results.length === 0 && /last day in this file/.test(res.message));
+    // Saved by an older version of the app.
+    const old = [{ days: [[R], [], ['W&I Admin Night Float'], [], [], [AP]] }, { days: [[R], [], [NF], [NF], [NF], [AP]] }], oldW = [];
+    E.repairSaved(old, oldW); E.repairSaved(old, oldW);
+    ok('Older saved schedules get the night float fixes, once', old[0].days[1][0] === HN && old[0].days[2][0] === AN && old[0].days[3].length === 1 && old[0].days[4][0] === HN && oldW.length === 1);
+    const mid = [{ days: [[R], [AN], [], [AN], [AP]] }];
+    E.repairSaved(mid, []);
+    ok('A missing night in the middle of a float is filled in', mid[0].days[2][0] === HN && mid[0].days[0][0] === R);
+    ok('Real days off before a complete float stay free', old[1].days[1].length === 0);
     // CA-1 limit: no 4th CA-1 on RIH lates, or on WE Daytime, the same day.
     res = E.findSwaps(S, 'LateD', '2026-12-23', 'regular');
     ok('No 4th CA-1 on RIH lates the same day', res.results.length > 0 && !find(res, 'Intern'));
@@ -861,6 +958,13 @@ const CONFIG = {
       ok('A weekday with nobody regular (Fri 1/1) counts as a holiday', P.weekendLike[2] && !P.weekendLike[1]);
       ok('The day before a holiday (Thu 12/31) is priced like a Friday', Math.abs(E.painDay(P, ['RIH Late 1'], 1) - 4.8) < 1e-9 && E.painDay(P, ['W&I Call'], 1) === 8 && E.painDay(P, ['RIH Late 1'], 0) === 4);
     } catch (e) { ok('Reads a Dec → Jan file correctly', false); }
+    // Night float nights left blank in the export.
+    rows[7][2] = ''; rows[7][3] = ''; rows[7][4] = 'Post W&I Night Float';
+    try {
+      const P = E.parseSchedule(rows), hid = P.people[1].days;
+      ok('Blank days before a night float post day count as busy', hid[0].length === 1 && E.baseKind(hid[0][0]) === 'off' && E.baseKind(hid[1][0]) === 'off' && P.warnings.some((w) => /night float/.test(w)));
+      ok('Other blank days stay free', P.people[2].days[2].length === 0);
+    } catch (e) { ok('Blank days before a night float post day count as busy', false, e.message); }
     return out;
   }
   root.SwapSelfTest = { run };
@@ -891,7 +995,9 @@ const CONFIG = {
     const okShape = n > 0 && Array.isArray(o.people) && o.people.length && Array.isArray(o.weekendLike) && o.weekendLike.length === n &&
       o.people.every((p) => p && typeof p.name === 'string' && Array.isArray(p.days) && p.days.length === n && p.days.every(Array.isArray));
     if (!okShape) throw new Error('saved schedule is damaged');
-    return { dates: o.dates.map((d) => new Date(d + 'T00:00:00Z')), people: o.people, warnings: o.warnings || [], printed: o.printed ? new Date(o.printed + 'T00:00:00Z') : null, weekendLike: o.weekendLike }; }
+    o.warnings = o.warnings || [];
+    E.repairSaved(o.people, o.warnings);
+    return { dates: o.dates.map((d) => new Date(d + 'T00:00:00Z')), people: o.people, warnings: o.warnings, printed: o.printed ? new Date(o.printed + 'T00:00:00Z') : null, weekendLike: o.weekendLike }; }
   function applyClassFixes() { const fixes = store.get('classFixes', {}); S.people.forEach((p) => { if (fixes[p.name] !== undefined) p.cls = fixes[p.name]; }); }
 
   function useSchedule(s, save) {
@@ -975,7 +1081,7 @@ const CONFIG = {
   }
   function short(ts, i) {
     if (!ts.length) return '–';
-    return ts.map((t) => t.replace('Resident - Working', 'Reg').replace('W&I - Working.', 'W&I Reg').replace(/^Post .*/, 'Post').replace('WE Daytime', 'WE Day').replace('Administrator RIH', 'Admin').replace(/Late (\d)/, 'L$1').replace('Night Float', 'NF')).join(' + ');
+    return ts.map((t) => t.replace(CONFIG.hiddenNight, 'NF?').replace('Resident - Working', 'Reg').replace('W&I - Working.', 'W&I Reg').replace(/^Post .*/, 'Post').replace('WE Daytime', 'WE Day').replace('Administrator RIH', 'Admin').replace(/Late (\d)/, 'L$1').replace('Night Float', 'NF')).join(' + ');
   }
   function strip(table, r, which, showHead) {
     const lo = Math.max(0, r.days[0] - 2), hi = Math.min(S.dates.length - 1, r.days[r.days.length - 1] + 2);

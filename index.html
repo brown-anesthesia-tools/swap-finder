@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -84,7 +84,7 @@
         <li>QGenda's site is hard to use on a phone, so switch to the desktop version first.<br><span class="small"><b>iPhone (Safari):</b> tap the page icon (or <b>aA</b>) next to the address bar, tap <b>⋯</b> if you see it, then <b>Request Desktop Website</b>.<br><b>iPhone (Chrome):</b> tap <b>⋯</b>, then <b>Request Desktop Site</b>.<br><b>Android (Chrome):</b> tap <b>⋮</b> (top right), then tick <b>Desktop site</b>.</span></li>
         <li>Tap the <b>Schedule</b> tab, then <b>Reports</b> (top right).</li>
         <li>Report type: <b>Grid By Staff</b>. Format: <b>Excel</b>.</li>
-        <li>Start date: today. End date: as far as the schedule is published.</li>
+        <li>Start date: 3 days ago, so the app can see recent calls. End date: as far as the schedule is published.</li>
         <li>Turn off <b>Show Notes</b> and <b>Show Phone Numbers</b>, then tap <b>Run Report</b>.</li>
         <li>Come back here and load the file that downloaded.</li>
       </ol>
@@ -433,6 +433,8 @@ const CONFIG = {
   const has = (days, i, pred) => i >= 0 && i < days.length && days[i].some(pred);
 
   function blockAt(S, days, i) {
+    // A post day on the first day of the file belongs to a shift we can't see, so it stays put.
+    if (i === 0 && days[0].some((t) => ['post', 'postlate'].includes(kd(S, t, 0)))) return null;
     const out = new Set([i]);
     for (const t of days[i]) {
       const k = kd(S, t, i);
@@ -689,6 +691,7 @@ const CONFIG = {
     if (goal === 'givepoc' && !ts.some((x) => kd(S, x, t) === 'poc')) return { message: "You don't have a POC on " + day + '.', results: [] };
     if (goal !== 'givepoc' && goalMet(S, goal, ts, t)) return { message: day + ' is already ' + goalText(S, goal, t) + '.', results: [] };
     if (ts.some((x) => ['off', 'unk'].includes(kd(S, x, t)))) return { message: day + ' is ' + ts.join(' + ') + ', which this app can\'t move.', results: [] };
+    if (t === 0 && ts.some((x) => ['post', 'postlate'].includes(kd(S, x, t)))) return { message: day + ' is the first day in this file, so the shift before it is missing. Export again starting 3 days earlier.', results: [] };
     const seeds = [[t]];
     if (t > 0) seeds.push([t - 1, t], [t - 1]);
     const best = new Map();
@@ -699,6 +702,7 @@ const CONFIG = {
       for (const seed of seeds) {
         const D = closure(S, U, P, seed);
         if (!D || !D.includes(t)) continue;
+        if (opts && opts.today && iso(S.dates[D[0]]) < opts.today) continue; // that shift has already been worked
         const key = D.join(',');
         if (tried.has(key)) continue;
         tried.add(key);
@@ -814,6 +818,13 @@ const CONFIG = {
     ok('Weekday lates and calls match the rules page', pts(['RIH Late 1'], 2, 4) && pts(['RIH Late 4'], 2, 3) && pts(['RIH Call'], 2, 6) && pts(['W&I Call'], 2, 7));
     ok('Friday lates and calls match the rules page', pts(['RIH Late 1'], 4, 4.8) && pts(['RIH Call'], 4, 7) && pts(['W&I Call'], 4, 8));
     ok('A Saturday night counts as worse than a Friday W&I call', pts(['RIH Night'], 5, 9) && E.painDay(S, ['RIH Night'], 5) > E.painDay(S, ['W&I Call'], 4));
+    // First day of the file, and days already worked.
+    const F = mk('2026-12-14', [`You|3|Post RIH Call;${R};${R}`, `Free|2|${R};${R};${R}`, `Caller|2|RIH Call;Post RIH Call;${R}`]);
+    res = E.findSwaps(F, 'Free', '2026-12-14', 'postcall');
+    ok('A post call day on the first day of the file is never traded', !find(res, 'You'));
+    res = E.findSwaps(F, 'You', '2026-12-14', 'regular');
+    ok('First-day post call explains why it can\'t move', res.results.length === 0 && /first day in this file/.test(res.message));
+    ok('A shift already worked is never traded', find(E.findSwaps(F, 'Free', '2026-12-15', 'postcall', { today: '2026-12-14' }), 'Caller') && !find(E.findSwaps(F, 'Free', '2026-12-15', 'postcall', { today: '2026-12-15' }), 'Caller'));
     // Already met
     res = E.findSwaps(S, 'Free', '2026-12-15', 'regular');
     ok('Already-regular day says so', /already/.test(res.message));
@@ -862,6 +873,7 @@ const CONFIG = {
   'use strict';
   const E = window.SwapEngine;
   const $ = (id) => document.getElementById(id);
+  const todayStr = () => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10); };
   const store = {
     get(k, d) { try { const v = localStorage.getItem('swapfinder.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('swapfinder.' + k, JSON.stringify(v)); } catch (e) { /* storage full or blocked */ } },
@@ -892,7 +904,7 @@ const CONFIG = {
     const saved = store.get('me', '');
     if (S.people.some((p) => p.name === saved)) me.value = saved;
     const day = $('day');
-    const today = new Date(); const todayIso = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())).toISOString().slice(0, 10);
+    const todayIso = todayStr();
     day.min = E.iso(S.dates[0]); day.max = E.iso(S.dates[S.dates.length - 1]);
     if (todayIso > day.min && todayIso <= day.max) day.min = todayIso; // days already over can't be swapped
     if (!day.value || day.value < day.min || day.value > day.max) day.value = day.min;
@@ -938,7 +950,7 @@ const CONFIG = {
     if (!person()) { $('chooseErr').textContent = 'Pick your name first.'; return; }
     if (dayIndex() < 0 || $('day').value < $('day').min) { $('chooseErr').textContent = 'Pick a day from today to the end of the loaded schedule.'; return; }
     let res;
-    try { res = E.findSwaps(S, $('me').value, $('day').value, goal, { pocList: store.get('pocList', []) }); }
+    try { res = E.findSwaps(S, $('me').value, $('day').value, goal, { pocList: store.get('pocList', []), today: todayStr() }); }
     catch (err) { $('chooseErr').textContent = err instanceof TypeError ? 'Something in the saved schedule looks wrong. Load a fresh file from QGenda.' : err.message; return; }
     results = res.results;
     const i = dayIndex();

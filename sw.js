@@ -1,6 +1,6 @@
-﻿// Lets the app open without signal. Network first (so updates arrive), cache as fallback.
+// Lets the app open without signal. Network first (so updates arrive), cache as fallback.
 // Only good responses are cached, and weak signal falls back to the cached copy after 3 seconds.
-const CACHE = 'swapfinder-v5';
+const CACHE = 'swapfinder-v6';
 const FILES = ['./', './index.html', './rules.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
